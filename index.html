@@ -1,228 +1,87 @@
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Мои деньги</title>
-<meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121119" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#6c5ce7">
 <meta name="description" content="Учёт и аналитика личных финансов по банковской выписке">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Мои деньги">
 <style>
-:root{--bg:#f6f5fb;--cd:#fff;--tx:#1f1d2b;--mu:#8a879c;--ac:#5b4ee6;--in:#0f9d74;--out:#e5484d;--bd:#ebe9f3;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#121119;--cd:#1c1a26;--tx:#f2f1f8;--mu:#9895ad;--ac:#a39bff;--in:#3ddbb0;--out:#ff7b7f;--bd:#2b2839;color-scheme:dark}}
-*{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
-main{max-width:620px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 16px}
-.inst{background:var(--ac);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center}.inst button{background:#fff;color:var(--ac);border:0;font-weight:600;padding:8px 12px}.inst .x{background:none;color:#fff;padding:4px 6px}
-h1{font-size:22px;margin:4px 0 14px}h3{margin:0 0 10px;font-size:17px}
+@font-face{font-family:Nunito;font-weight:400;font-display:swap;src:url(fonts/nunito-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-cyrillic-700-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-cyrillic-800-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Nunito;font-weight:400;font-display:swap;src:url(fonts/nunito-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+20B8,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+20B8,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+20B8,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--ac:#6c5ce7;--ac2:#a29bfe;--g:linear-gradient(135deg,var(--ac),var(--ac2));--bg:#f7f4ff;--cd:#fff;--tx:#25223a;--mu:#8a87a0;--in:#00a67e;--out:#e5484d;--warn:#f59e0b;--bd:#ece8f8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14121f;--cd:#1e1b2e;--tx:#f3f1ff;--mu:#9b97b5;--in:#3ddbb0;--out:#ff7b7f;--bd:#2c2842;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14121f;--cd:#1e1b2e;--tx:#f3f1ff;--mu:#9b97b5;--in:#3ddbb0;--out:#ff7b7f;--bd:#2c2842;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 Nunito,"SF Pro Rounded",-apple-system,"Segoe UI",sans-serif;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+main{max-width:620px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 16px}
+h1{font-size:22px;margin:4px 0 14px;font-weight:800}h3{margin:0 0 10px;font-size:18px;font-weight:800}p{margin:8px 0}
 .mu{color:var(--mu);font-size:13px}.in{color:var(--in)}.out{color:var(--out)}
-.card{background:var(--cd);border-radius:18px;padding:16px;margin-bottom:12px}
-.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.kpi div{background:var(--cd);border-radius:16px;padding:12px}.kpi b{display:block;font-size:17px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.per{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
-.per b{flex:1;text-align:center;text-transform:capitalize}
-button,select,input{font:inherit;color:var(--tx)}
-button{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;cursor:pointer}
-.pri{background:var(--ac);color:#fff;border:0;font-weight:600;width:100%;padding:14px}
-.lnk{background:none;border:0;color:var(--ac);padding:4px 0}
-select,input[type=text]{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:8px;max-width:100%}
-.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0}
-.row>.g{flex:1;min-width:0}.row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;flex:none}
-.bar{height:8px;border-radius:5px;background:var(--bd);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;border-radius:5px}
-.donut{display:flex;gap:16px;align-items:center}.donut svg{flex:none}
-.leg{flex:1;min-width:0}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--cd);border-top:1px solid var(--bd);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;max-width:160px;border:0;background:none;border-radius:0;padding:10px 4px;font-size:12px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px}
-nav button span{font-size:21px}nav button.on{color:var(--ac);font-weight:600}
-.drop{border:2px dashed var(--bd);border-radius:18px;padding:30px 16px;text-align:center;cursor:pointer;display:block}
-.drop:hover{border-color:var(--ac)}.drop input{display:none}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chips button{padding:6px 12px;border-radius:20px;font-size:13px}.chips .on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.dh{font-size:12px;color:var(--mu);margin:14px 0 2px;text-transform:capitalize}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1f1d2b;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:9}
-.mod{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:5}
-.mod>div{background:var(--bg);width:100%;max-width:620px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.top b{font-size:20px;font-weight:800}.top b span{color:var(--ac)}.top small{display:block;color:var(--mu);font-size:11px;font-weight:700;letter-spacing:.5px;margin-top:-2px}
+.ib{background:var(--cd);border:0;border-radius:14px;width:40px;height:40px;padding:0;font-size:18px;display:grid;place-items:center}
+.hero{background:var(--g);color:#fff;border-radius:26px;padding:20px;margin-bottom:12px;box-shadow:0 10px 24px color-mix(in srgb,var(--ac) 25%,transparent)}
+.hero .mu{color:#ffffffcc}.hero .big{font-size:34px;font-weight:800;margin:2px 0 10px;line-height:1.1}
+.hero .pn{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.hero .pn button{background:#ffffff26;color:#fff;border:0;width:36px;height:36px;padding:0;border-radius:12px;font-size:18px}
+.hero .pn b{text-transform:capitalize;cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.hero .chips span{background:#ffffff26;border-radius:20px;padding:5px 12px;font-size:14px;font-weight:700}
+.fc{background:#ffffff1f;border-radius:14px;padding:8px 12px;margin-top:12px;font-size:14px}
+.card{background:var(--cd);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px color-mix(in srgb,var(--ac) 6%,transparent)}
+.card h3{display:flex;justify-content:space-between;align-items:center}.card h3 .lnk{font-size:14px}
+button,select,input,textarea{font:inherit;color:var(--tx)}
+button{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:10px 14px;cursor:pointer;font-weight:700}
+.pri{background:var(--g);color:#fff;border:0;font-weight:800;width:100%;padding:15px;border-radius:16px}
+.lnk{background:none;border:0;color:var(--ac);padding:4px 0;font-weight:700}
+.dng{color:var(--out);border-color:var(--out);background:transparent}
+input[type=text],input[type=number],input[type=date],input[type=search],select{width:100%;background:var(--cd);border:1.5px solid var(--bd);border-radius:14px;padding:12px;margin:4px 0 12px}
+input:focus,select:focus{outline:none;border-color:var(--ac)}
+label.l{display:block;font-size:13px;color:var(--mu);font-weight:700}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd)}.row:first-child{border-top:0}
+.row>.g{flex:1;min-width:0}.n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex:none}
+.bar{height:8px;border-radius:5px;background:var(--bd);overflow:hidden;margin-top:6px;position:relative}.bar i{display:block;height:100%;border-radius:5px}
+.dl{font-size:12px;font-weight:800;margin-left:6px}
+.donut{display:flex;gap:16px;align-items:center}.donut svg{flex:none}.leg{flex:1;min-width:0}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--cd);border-top:1px solid var(--bd);display:flex;justify-content:center;align-items:center;padding-bottom:env(safe-area-inset-bottom);z-index:3}
+nav button{flex:1;max-width:120px;border:0;background:none;border-radius:0;padding:8px 2px;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:700}
+nav button span{font-size:21px}nav button.on{color:var(--ac)}
+nav .add span{background:var(--g);color:#fff;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:28px;font-weight:400;margin-top:-18px;box-shadow:0 6px 14px color-mix(in srgb,var(--ac) 35%,transparent)}
+.drop{border:2px dashed var(--bd);border-radius:20px;padding:30px 16px;text-align:center;cursor:pointer;display:block}.drop:hover{border-color:var(--ac)}.drop input{display:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{padding:7px 12px;border-radius:20px;font-size:13px}.tabs .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.seg{display:flex;background:var(--bd);border-radius:14px;padding:3px;margin-bottom:12px}.seg button{flex:1;border:0;background:none;border-radius:11px;padding:9px}.seg .on{background:var(--cd);box-shadow:0 1px 4px #0001}
+.dh{font-size:12px;color:var(--mu);margin:14px 0 2px;text-transform:capitalize;font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#25223a;color:#fff;padding:11px 16px;border-radius:14px;display:none;z-index:9;max-width:90vw;font-weight:700;font-size:14px}
+.mod{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:5}
+.mod>div{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
 .cols{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:6px}
-.cols>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.cols>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;cursor:pointer}
 .cols .pr{display:flex;gap:2px;align-items:flex-end;height:100%;width:100%;justify-content:center}
-.cols .pr i{width:42%;max-width:18px;border-radius:4px 4px 0 0;min-height:2px}
+.cols .pr i{width:42%;max-width:18px;border-radius:5px 5px 0 0;min-height:2px}
 .cols small{font-size:11px;color:var(--mu)}
-.empty{text-align:center;padding:40px 10px}.empty div{font-size:48px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal b{font-size:11px;color:var(--mu);text-align:center}
+.cal div{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;cursor:pointer;background:var(--bd);position:relative}
+.cal div small{font-size:9px;opacity:.8;font-weight:700}.cal div.today{outline:2px solid var(--ac)}
+.tip{display:flex;gap:10px;padding:8px 0;align-items:flex-start}.tip span{font-size:20px;line-height:1.2}
+.inst{background:var(--g);color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center}.inst button{background:#fff;color:var(--ac);border:0;padding:8px 12px}.inst .x{background:none;color:#fff;padding:4px 6px}
+.empty{text-align:center;padding:30px 10px}.empty div{font-size:52px}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px}.sw button{width:36px;height:36px;border-radius:50%;padding:0;border:3px solid transparent}.sw button.on{border-color:var(--tx)}
+.emo{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 12px}.emo button{font-size:22px;padding:4px 6px;border-radius:10px;border:2px solid transparent;background:var(--cd)}.emo button.on{border-color:var(--ac)}
+.amt{font-size:34px!important;font-weight:800;text-align:center}
+#ob{position:fixed;inset:0;background:var(--bg);z-index:8;display:none;overflow:auto}
+#ob>div{max-width:520px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 22px 30px;min-height:100%;display:flex;flex-direction:column}
+#ob .art{font-size:80px;text-align:center;margin:20px 0}#ob h2{font-size:26px;font-weight:800;margin:8px 0}
+.dots{display:flex;gap:6px;justify-content:center;margin:18px 0}.dots i{width:8px;height:8px;border-radius:4px;background:var(--bd)}.dots i.on{width:22px;background:var(--ac)}
+#rep{display:none}
+@media print{body{background:#fff;color:#000;padding:0}body>*:not(#rep){display:none!important}#rep{display:block;font:12px/1.4 Nunito,sans-serif;color:#000}
+ #rep h1{font-size:22px;margin:0}#rep table{width:100%;border-collapse:collapse;margin:10px 0}#rep td,#rep th{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left}#rep .r{text-align:right}#rep .k{display:flex;gap:30px;margin:12px 0}#rep .k b{display:block;font-size:18px}}
 </style></head><body>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
 <div class="mod" id="mod" onclick="if(event.target==this)closeM()"><div id="mb"></div></div>
-<script>
-window.loadPdfJs=()=>new Promise((ok,no)=>{if(window.pdfjsLib)return ok();const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>window.pdfjsLib?ok():no();s.onerror=()=>no(new Error('не загрузился модуль PDF'));document.head.appendChild(s)});
-</script>
-<script>
-let LT='';
-const RU=[['Каршеринг',/whoosh|вуш|яндекс\s?драйв|yandex\s?drive|делимобил|delimobil|ситидрайв|citydrive|youdrive|каршеринг|carsharing|anytime|getmancar/],
-['Кредиты',/кредит|рассрочк|kaspi\s?red|loan|займ|погашени/],['Снятие',/снятие|снятии|банкомат|\batm\b|обналич|withdraw/],
-['Такси',/такси|taxi|yandex[\s.]?go|яндекс[\s.]?go|яндекс\s?такси|indri?ver|индрайвер|\buber\b|uklon|\bbolt\b|ситимобил|citymobil|\bgett\b/],
-['Еда',/magnum|магнум|\bsmall\b|смолл|galmart|галмарт|arbuz|арбуз|ramstore|korzinka|wolt|glovo|chocofood|яндекс\s?еда|delivery\s?club|dodo|додо|kfc|burger|бургер|mcdonald|макдон|starbucks|coffee|кофе|кафе|cafe|ресторан|restaurant|pizza|пицц|sushi|суши|столов|пекарн|bakery|продукт|супермаркет|supermarket|сільпо|silpo|(?:^|[^а-яa-z])атб(?![а-яa-z])|novus|новус|ашан|auchan|пятёрочка|пятерочка|магнит|перекрёсток|перекресток|(?:^|[^а-яa-z])лента(?![а-яa-z])|вкусвилл|азбука вкуса|дикси|шаурма|shawarma|doner|донер|subway|\bfood\b|(?:^|[^а-яa-z])еда(?![а-яa-z])|чайхан|рукавичка|varus|варус|(?:^|[^а-яa-z])фора(?![а-яa-z])/],
-['Подписки',/netflix|spotify|youtube|apple\.com|itunes|icloud|google\s?(play|one)|яндекс\s?плюс|yandex\s?plus|okko|\bivi\b|кинопоиск|chatgpt|openai|claude|telegram\s?premium|подписк|subscription|patreon|adobe|github/],
-['Связь',/beeline|билайн|kcell|activ\b|altel|tele2|теле2|(?:^|[^а-яa-z])мтс(?![а-яa-z])|\bmts\b|megafon|мегафон|киевстар|kyivstar|vodafone|lifecell|ростелеком|интернет|мобильн/],
-['Здоровье',/аптек|pharm|europharma|sadykhan|клиник|clinic|стоматолог|dent|больниц|medical|медицин|laborat|invivo|olymp/],
-['Развлечения',/кино|cinema|kinopark|chaplin|театр|steam|playstation|bowling|боулинг|concert|караоке|ticketon|afisha/],
-['Транспорт',/onay|автобус|азс|helios|sinooil|petrol|fuel|заправк|парковк|parking|aviata|air astana|scat\b|flyarystan|ржд|аэрофлот|aeroflot|ryanair|wizz|укрзалізниця|railway|(?:^|[^а-яa-z])жд(?![а-яa-z])/],
-['Жильё',/аренд|\brent\b|квартир|жкх|коммунал|энерго|водоканал|управляющ|осмс/],
-['Покупки',/kaspi\s?(магазин|shop)|wildberries|ozon|aliexpress|amazon|lamoda|sulpak|technodom|mechta|мечта|rozetka|розетка|olx|zara|sportmaster|спортмастер|adidas|nike|ikea|fix\s?price|магазин|mall|shop|store/],
-['Переводы',/перевод|transfer|p2p|на карту|с карты/]];
-const mkey=n=>(n||'').toLowerCase().replace(/^(повернення коштів|повернення|возврат|refund|reversal|скасування)\s*[:\-]?\s*/,'').replace(/[\d*#№.,;:\-_/]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,2).join(' ');
-async function pdfRows(f){await loadPdfJs();pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
- const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
- for(let p=1;p<=pdf.numPages;p++){const it=(await(await pdf.getPage(p)).getTextContent()).items.filter(i=>i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],s:i.str.trim()})).sort((a,b)=>b.y-a.y||a.x-b.x);let ln=[],y0=0;
-  const fl2=()=>{if(ln.length)out.push(ln.sort((a,b)=>a.x-b.x).reduce((t,i,k,a)=>k?t+((/^[,.](\d{1,2}(?!\d))?$/.test(i.s)||/\d[,.]$/.test(a[k-1].s))?'':' ')+i.s:i.s,''));ln=[]};
-  it.forEach(i=>{if(ln.length&&Math.abs(y0-i.y)>3)fl2();if(!ln.length)y0=i.y;ln.push(i)});fl2()}LT=out.join('\n');return stRows(out)}
-const DR=/^\s*(?:(\d{2})[.\/](\d{2})[.\/](\d{4}|\d{2})|(\d{4})-(\d{2})-(\d{2}))/,NU='(\\d{1,3}(?:[\\s\\u00a0]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)',CUR='(?:₸|₽|₴|грн|тг|тенге|руб|KZT|RUB|UAH|\\$|€)',
-SK=/страниц|итого|всего|остаток|доступно|период|выписк|баланс|bank|банк|^\s*дата(?=\s)|сумма\s+операц|пополнени[яе]\s*[+\-−–]|покупки\s*[+\-−–]|переводы\s*[+\-−–]|снятия\s*[+\-−–]|разное\s*[+\-−–]|iban|иин|номер/i,
-OPW=/^(покупка|перевод|пополнение|снятие|разное|оплата|возврат|зачисление|списание|платеж|платёж)(?=\s|$)/i,INW=/пополн|зачисл|поступл|возврат|кэшб|кешб|cashback|получ|входящ|поповн|зарахув|надход|повернен|отрим|вхідн|refund|credit|переказ від|перевод от/i,pn=s=>{s=String(s).replace(/[\s\u00a0]/g,'');const a=s.lastIndexOf(','),b=s.lastIndexOf('.'),p=Math.max(a,b);if(p>=0){const f=s.slice(p+1);s=(f.length==3&&(a<0||b<0)&&/^-?[1-9]\d{0,2}([.,]\d{3})+$/.test(s))?s.replace(/[.,]/g,''):s.slice(0,p).replace(/[.,]/g,'')+'.'+f}return parseFloat(s)};
-const RX=(p,f)=>{try{return new RegExp(p,f)}catch(e){return new RegExp(p.replace(/\(\?<[!=][^()]*\)/g,''),f)}},RXA=RX(String.raw`(?<!\d[.\/]\d{2,4})(\d)[ \u00a0]+(\d{2})(?=\s*(?:₸|тг|тенге|KZT|₴|грн|UAH))`,'g'),RXB=RX(String.raw`(?:^|\s)([+\-−–])?\s*((?<![\d.,:/])\d{1,3}(?:[\s\u00a0]\d{3})*[.,]\d{2}(?![\d]|[.,/]\d)|(?<![\d.,:/])\d+[.,]\d{2}(?![\d]|[.,/]\d))`),RXC=RX(String.raw`(?<![\d.,:/])[+\-−–]?\d{1,3}(?:[\s\u00a0]\d{3})*[.,]\d{2}(?![\d]|[.,/]\d)|(?<![\d.,:/])[+\-−–]?\d+[.,]\d{2}(?![\d]|[.,/]\d)`,'g');
-const fixDec=l=>l.replace(/(\d)\s*([,.])\s+(\d{2})(?!\d)/g,'$1$2$3').replace(RXA,'$1,$2');
-function stRows(ls){const r=[];ls.forEach(l=>{l=fixDec(l);l=l.replace(/^["'\s]+/,'');if(r.bal==null&&!/начал/i.test(l)&&!DR.test(l)){const b=l.replace(/\d{2}[.\/]\d{2}[.\/]\d{2,4}/g,' ').match(new RegExp('(?:доступно|остаток|баланс|на конец|сальдо)[^\\d]*'+NU+'\\s*'+CUR,'i'));if(b)r.bal=pn(b[1])}const m=l.match(DR);
- if(!m){const p=r[r.length-1];if(p&&!SK.test(l)&&!new RegExp(NU+'\\s*'+CUR).test(l)&&p.note.length<70&&l.trim().length>1)p.note=(p.note+' '+l.trim()).slice(0,70);return}
- const d=m[4]?`${m[4]}-${m[5]}-${m[6]}`:`${m[3].length==2?'20'+m[3]:m[3]}-${m[2]}-${m[1]}`,rest=l.slice(m[0].length);
- if(/^\s*[-–—]\s*\d{2}[.\/]\d{2}[.\/]\d{2,4}/.test(rest))return;
- let a=rest.match(new RegExp('(?:^|\\s)([+\\-−–])\\s*'+NU)),sg,v;
- if(a){sg=a[1];v=pn(a[2])}else if(a=rest.match(new RegExp(NU+'\\s*'+CUR,'i')))v=pn(a[1]);
- else if(l.includes(';')){const c=l.split(';').map(s=>s.replace(/"/g,'').trim()).slice(1).find(s=>/^[+\-−–]?\s*[\d\s.,]+$/.test(s)&&/\d/.test(s));if(c){const q=c.match(/^([+\-−–])?\s*(.+)$/);a=[c];sg=q[1];v=pn(q[2])}}
- if(!a){const q=rest.match(RXB);if(q){a=q;sg=q[1];v=pn(q[2])}}
- if(!a||!v||!isFinite(v))return;let t=rest.replace(a[0],' ').replace(/[₸₽₴$€;"]/g,' ').replace(/\s+/g,' ').trim();const ow=t.match(OPW),op=ow?ow[1]:'',note=((ow?t.slice(ow[0].length):t).trim()||op);
- const kwi=INW.test(op+' '+note),inn=sg?sg=='+':kwi,tm=(rest.match(/^\s*(\d{1,2}:\d{2}(?::\d{2})?)/)||[])[1]||'',nums=[...l.matchAll(RXC)].map(m=>pn(m[0].replace(/[−–]/g,'-')));r.push({date:d,tm,amt:inn?v:-v,op,note:note.replace(/^\d{1,2}:\d{2}(?::\d{2})?\s*/,'').slice(0,70),sg:!!sg,kw:!sg&&kwi,nums})});return r}
-
-</script>
-<script>
-// ---------- данные ----------
-const CAT={'Еда':['🍔','#f59e0b'],'Транспорт':['🚌','#3b82f6'],'Такси':['🚕','#eab308'],'Каршеринг':['🚗','#06b6d4'],'Жильё':['🏠','#8b5cf6'],'Связь':['📱','#14b8a6'],
- 'Здоровье':['💊','#ef4444'],'Покупки':['🛍️','#ec4899'],'Развлечения':['🎉','#f97316'],'Подписки':['📺','#6366f1'],'Кредиты':['🏦','#64748b'],'Снятие':['🏧','#78716c'],
- 'Переводы':['💸','#0ea5e9'],'Прочее':['✨','#a1a1aa'],'Доход':['💰','#10b981'],'Кешбек':['🎁','#22c55e'],'Возврат':['↩️','#84cc16']};
-const OUTC=['Еда','Транспорт','Такси','Каршеринг','Жильё','Связь','Здоровье','Покупки','Развлечения','Подписки','Кредиты','Снятие','Переводы','Прочее'],INC=['Доход','Кешбек','Возврат','Переводы','Прочее'];
-const RFD=/возврат|повернен|refund|reversal|скасув|отмена операц/i;
-let S;try{S=JSON.parse(localStorage.getItem('money')||'')}catch(e){}
-S=Object.assign({ops:[],rules:{},cur:'₸'},S||{});
-const save=()=>localStorage.setItem('money',JSON.stringify(S));
-const $=q=>document.querySelector(q),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const fm=n=>(Math.round(n)+0).toLocaleString('ru-RU')+' '+S.cur;
-const ic=c=>CAT[c]||['🏷️','#a1a1aa'];
-const toast=m=>{const t=$('#toast');t.onclick=null;t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',2600)};
-const modal=h=>{$('#mb').innerHTML=h;$('#mod').style.display='flex'},closeM=()=>$('#mod').style.display='none';
-
-function guess(r){const inn=r.amt>0,tx=((r.op||'')+' '+(r.note||'')).toLowerCase(),k=(inn?'+':'-')+mkey(r.note);
- if(S.rules[k])return S.rules[k];
- if(inn)return /кешб|кэшб|cashback|cash\s?back/.test(tx)?'Кешбек':RFD.test(tx)?'Возврат':/перевод|transfer|p2p/.test(tx)?'Переводы':'Доход';
- const h=RU.find(([c,re])=>re.test(tx));return h?h[0]:'Прочее'}
-
-// ---------- состояние ----------
-let tab=S.ops.length?'stats':'load',per=new Date().toISOString().slice(0,7),fc='',PR=[];
-const months=()=>[...new Set(S.ops.map(o=>o.date.slice(0,7)))].sort();
-const inP=o=>per=='all'||o.date.startsWith(per);
-const mName=k=>new Date(k+'-15').toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
-const live=o=>!o.ex; // ex = «не учитывать»
-
-function go(t){tab=t;render();scrollTo(0,0)}
-function shift(d){const m=months();if(!m.length)return;if(per=='all'){per=m[m.length-1]}else{const dt=new Date(per+'-15');dt.setMonth(dt.getMonth()+d);per=dt.toISOString().slice(0,7)}render()}
-
-function render(){
- $('#nav').innerHTML=[['stats','📊','Аналитика'],['ops','📋','Операции'],['load','📥','Выписка'],['more','⚙️','Ещё']].map(([k,i,t])=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"><span>${i}</span>${t}</button>`).join('');
- $('#app').innerHTML=(tab=='ops'?'':instBanner())+({stats,ops:opsV,load,more})[tab]()}
-
-const perBar=()=>`<div class="per"><button onclick="shift(-1)">‹</button><b onclick="per=per=='all'?new Date().toISOString().slice(0,7):'all';render()" style="cursor:pointer">${per=='all'?'Всё время':mName(per)}</b><button onclick="shift(1)">›</button></div>`;
-
-// ---------- аналитика ----------
-function stats(){
- if(!S.ops.length)return `<h1>Аналитика</h1><div class="card empty"><div>📥</div><p>Пока нет данных.<br>Загрузите выписку из банка — и здесь появится аналитика.</p><button class="pri" onclick="go('load')">Загрузить выписку</button></div>`;
- const L=S.ops.filter(o=>inP(o)&&live(o)),inc=L.filter(o=>o.amt>0).reduce((s,o)=>s+o.amt,0),out=-L.filter(o=>o.amt<0).reduce((s,o)=>s+o.amt,0);
- const cats={};L.filter(o=>o.amt<0).forEach(o=>cats[o.cat]=(cats[o.cat]||0)-o.amt);
- const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
- // donut
- let off=0;const R=54,C=2*Math.PI*R;
- const arcs=cl.map(([c,v])=>{const l=v/out*C,s=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${ic(c)[1]}" stroke-width="22" stroke-dasharray="${Math.max(l-1.5,0)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;off+=l;return s}).join('');
- const donut=out?`<div class="card"><h3>Куда ушли деньги</h3><div class="donut"><svg width="140" height="140" viewBox="0 0 140 140">${arcs}<text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--mu)">расходы</text><text x="70" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="var(--tx)">${Math.round(out).toLocaleString('ru-RU')}</text></svg>
-  <div class="leg">${cl.slice(0,5).map(([c,v])=>`<div class="mu" style="display:flex;gap:6px;align-items:center;margin:3px 0"><i style="width:9px;height:9px;border-radius:3px;background:${ic(c)[1]};flex:none"></i><span style="flex:1">${esc(c)}</span><b style="color:var(--tx)">${Math.round(v/out*100)}%</b></div>`).join('')}</div></div>
-  <div style="margin-top:12px">${cl.map(([c,v])=>`<div class="row" style="cursor:pointer" onclick="fc='${esc(c)}';go('ops')"><span class="ic" style="background:${ic(c)[1]}22">${ic(c)[0]}</span><div class="g"><div style="display:flex;justify-content:space-between"><span>${esc(c)}</span><b>${fm(v)}</b></div><div class="bar"><i style="width:${v/cl[0][1]*100}%;background:${ic(c)[1]}"></i></div></div></div>`).join('')}</div></div>`:'';
- // по месяцам
- const ms=months().slice(-6),mv=ms.map(k=>{const x=S.ops.filter(o=>live(o)&&o.date.startsWith(k));return[k,x.filter(o=>o.amt>0).reduce((s,o)=>s+o.amt,0),-x.filter(o=>o.amt<0).reduce((s,o)=>s+o.amt,0)]}),mx=Math.max(1,...mv.flatMap(x=>[x[1],x[2]]));
- const trend=ms.length>1?`<div class="card"><h3>По месяцам</h3><div class="cols">${mv.map(([k,i,o])=>`<div style="cursor:pointer" onclick="per='${k}';render()"><div class="pr"><i style="height:${i/mx*100}%;background:var(--in)"></i><i style="height:${o/mx*100}%;background:var(--out)"></i></div><small style="${k==per?'color:var(--ac);font-weight:700':''}">${new Date(k+'-15').toLocaleDateString('ru-RU',{month:'short'})}</small></div>`).join('')}</div><div class="mu" style="margin-top:8px"><span class="in">■</span> доходы &nbsp; <span class="out">■</span> расходы</div></div>`:'';
- // топ мест
- const pl={};L.filter(o=>o.amt<0).forEach(o=>{const k=o.note||o.cat;pl[k]=pl[k]||[0,0,o.cat];pl[k][0]-=o.amt;pl[k][1]++});
- const top=Object.entries(pl).sort((a,b)=>b[1][0]-a[1][0]).slice(0,7);
- const topH=top.length?`<div class="card"><h3>Где тратите больше всего</h3>${top.map(([n,[v,c,k]])=>`<div class="row"><span class="ic" style="background:${ic(k)[1]}22">${ic(k)[0]}</span><div class="g"><div class="n">${esc(n)}</div><div class="mu">${c} ${c%10==1&&c%100!=11?'операция':c%10>=2&&c%10<=4&&(c%100<10||c%100>=20)?'операции':'операций'}</div></div><b>${fm(v)}</b></div>`).join('')}</div>`:'';
- // средний расход в день
- const days=per=='all'?Math.max(1,(new Date(L.map(o=>o.date).sort().pop()||0)-new Date(L.map(o=>o.date).sort()[0]||0))/864e5+1):(per==new Date().toISOString().slice(0,7)?new Date().getDate():new Date(+per.slice(0,4),+per.slice(5),0).getDate());
- return `<h1>Аналитика</h1>${perBar()}
- <div class="kpi"><div><span class="mu">Доходы</span><b class="in">${fm(inc)}</b></div><div><span class="mu">Расходы</span><b class="out">${fm(out)}</b></div><div><span class="mu">Итог</span><b class="${inc-out>=0?'in':'out'}">${inc-out>=0?'+':''}${fm(inc-out)}</b></div></div>
- ${L.length?`<div class="card mu" style="padding:12px 16px">В среднем <b style="color:var(--tx)">${fm(out/days)}</b> в день · ${L.length} операций${inc>0?` · отложено <b style="color:var(--tx)">${Math.max(0,Math.round((inc-out)/inc*100))}%</b> дохода`:''}</div>`:'<div class="card mu">За этот период операций нет</div>'}
- ${donut}${trend}${topH}`}
-
-// ---------- операции ----------
-function opsV(){
- const L=S.ops.filter(o=>inP(o)&&(!fc||o.cat==fc)).sort((a,b)=>b.date.localeCompare(a.date)),used=[...new Set(S.ops.filter(inP).map(o=>o.cat))];
- const g={};L.forEach(o=>(g[o.date]=g[o.date]||[]).push(o));
- return `<h1>Операции</h1>${perBar()}
- <div class="chips"><button class="${!fc?'on':''}" onclick="fc='';render()">Все</button>${used.map(c=>`<button class="${fc==c?'on':''}" onclick="fc='${esc(c)}';render()">${ic(c)[0]} ${esc(c)}</button>`).join('')}</div>
- ${L.length?`<div class="card" style="padding-top:4px">${Object.entries(g).map(([d,l])=>`<div class="dh">${new Date(d+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'})}</div>${l.map(o=>`<div class="row" style="cursor:pointer;${o.ex?'opacity:.45':''}" onclick="opEdit(${o.id})"><span class="ic" style="background:${ic(o.cat)[1]}22">${ic(o.cat)[0]}</span><div class="g"><div class="n">${esc(o.note||o.cat)}</div><div class="mu">${esc(o.cat)}${o.ex?' · не учитывается':''}</div></div><b class="${o.amt>0?'in':''}">${o.amt>0?'+':'−'}${fm(Math.abs(o.amt))}</b></div>`).join('')}`).join('')}</div>`:'<div class="card mu">Нет операций</div>'}`}
-
-function opEdit(id){const o=S.ops.find(x=>x.id==id),list=o.amt>0?INC:OUTC;
- modal(`<h3>${esc(o.note||o.cat)}</h3><p class="mu">${o.date.split('-').reverse().join('.')} · <b class="${o.amt>0?'in':'out'}">${o.amt>0?'+':'−'}${fm(Math.abs(o.amt))}</b></p>
- <p class="mu" style="margin-bottom:6px">Категория</p><div class="chips">${[...new Set([...list,o.cat])].map(c=>`<button class="${o.cat==c?'on':''}" onclick="setOpCat(${id},'${esc(c)}')">${ic(c)[0]} ${esc(c)}</button>`).join('')}</div>
- <label class="mu" style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" ${o.ex?'checked':''} onchange="S.ops.find(x=>x.id==${id}).ex=this.checked;save();render()"> Не учитывать в аналитике (перевод между своими счетами)</label>
- <button class="lnk out" onclick="if(confirm('Удалить операцию?')){S.ops=S.ops.filter(x=>x.id!=${id});save();closeM();render()}">Удалить операцию</button>`)}
-function setOpCat(id,c){const o=S.ops.find(x=>x.id==id),k=(o.amt>0?'+':'-')+mkey(o.note);o.cat=c;let n=0;
- if(mkey(o.note)){S.rules[k]=c;S.ops.forEach(x=>{if(x!==o&&(x.amt>0)==(o.amt>0)&&mkey(x.note)==mkey(o.note)&&x.cat!=c){x.cat=c;n++}})}
- save();closeM();render();toast(n?`Запомнил. Ещё ${n} похожих операций → ${c}`:'Запомнил категорию')}
-
-// ---------- загрузка выписки ----------
-function load(){
- if(PR.length)return preview();
- return `<h1>Загрузить выписку</h1>
- <label class="drop card"><input type="file" accept=".pdf,.csv,.txt" onchange="readFile(this)"><div style="font-size:42px">📄</div><b>Выберите файл выписки</b><p class="mu">PDF или CSV из банка (Kaspi, Halyk, Freedom, Mono и др.).<br>Операции сами разложатся по категориям.</p></label>
- <p id="st" class="mu" style="text-align:center"></p>
- <div class="card mu">💡 Как получить выписку в Kaspi: Kaspi Gold → «Выписка» → выберите период → «Отправить» → сохраните PDF.<br><br>Все данные хранятся только в этом браузере.</div>`}
-
-async function readFile(i){const f=i.files[0];if(!f)return;const st=$('#st');st.textContent='Читаю файл…';let rows;
- try{rows=/\.pdf$/i.test(f.name)?await pdfRows(f):stRows((await f.text()).split(/\r?\n/))}catch(e){return st.textContent='Не удалось прочитать файл. '+(e&&e.message||'')}
- if(!rows.length)return st.textContent='Операции не найдены. Если PDF — это скан-картинка, прочитать его нельзя.';
- const has=new Set(S.ops.map(o=>o.date+'|'+o.amt+'|'+o.note));
- rows.forEach(r=>{let n=(r.note||'').replace(/^[+\-−–]\s*/,'').trim();const w=n.match(OPW);if(w){r.op=r.op||w[1];n=n.slice(w[0].length).trim()}r.note=n||r.op||''});
- PR=rows.map(r=>({date:r.date,amt:r.amt,note:r.note,op:r.op,cat:guess(r),on:true,dup:has.has(r.date+'|'+r.amt+'|'+r.note)}));
- PR.forEach(r=>{if(r.dup)r.on=false});render()}
-
-function preview(){const on=PR.filter(r=>r.on),inc=on.filter(r=>r.amt>0).reduce((s,r)=>s+r.amt,0),out=-on.filter(r=>r.amt<0).reduce((s,r)=>s+r.amt,0),dup=PR.filter(r=>r.dup).length;
- return `<h1>Проверьте операции</h1>
- <div class="kpi"><div><span class="mu">Найдено</span><b>${on.length} из ${PR.length}</b></div><div><span class="mu">Доходы</span><b class="in">${fm(inc)}</b></div><div><span class="mu">Расходы</span><b class="out">${fm(out)}</b></div></div>
- ${dup?`<div class="card mu">⚠️ ${dup} операций уже были загружены раньше — они сняты с галочки.</div>`:''}
- <p class="mu">Поправьте категорию, если она неверная — приложение запомнит это для похожих операций.</p>
- <div class="card" style="padding-top:4px">${PR.map((r,i)=>`<div class="row" style="${r.on?'':'opacity:.4'}"><input type="checkbox" ${r.on?'checked':''} onchange="PR[${i}].on=this.checked;render()"><div class="g"><div class="n">${esc(r.note)}</div><div class="mu">${r.date.split('-').reverse().join('.')}</div>
- <select onchange="prCat(${i},this.value)" style="margin-top:4px;padding:4px 6px;font-size:13px">${[...new Set([...(r.amt>0?INC:OUTC),r.cat])].map(c=>`<option ${c==r.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div><b class="${r.amt>0?'in':''}">${r.amt>0?'+':'−'}${fm(Math.abs(r.amt))}</b></div>`).join('')}</div>
- <div style="display:flex;gap:8px;position:sticky;bottom:76px"><button onclick="PR=[];render()">Отмена</button><button class="pri" onclick="commit()">Добавить ${on.length} операций</button></div>`}
-function prCat(i,c){const r=PR[i],k=mkey(r.note),s=r.amt>0;r.cat=c;r.man=1;if(k){S.rules[(s?'+':'-')+k]=c;save();PR.forEach(x=>{if(!x.man&&(x.amt>0)==s&&mkey(x.note)==k)x.cat=c})}render()}
-function commit(){const on=PR.filter(r=>r.on);if(!on.length)return toast('Ничего не выбрано');let id=Date.now();
- on.forEach(r=>S.ops.push({id:id++,date:r.date,amt:Math.round(r.amt*100)/100,note:r.note,cat:r.cat}));
- const last=on.map(r=>r.date).sort().pop();per=last.slice(0,7);PR=[];save();toast('Добавлено операций: '+on.length);go('stats')}
-
-// ---------- ещё ----------
-function more(){return `<h1>Ещё</h1>
- ${standalone()?'':`<div class="card"><h3>📲 Установка</h3><p class="mu">Добавьте приложение на экран «Домой» — оно будет открываться как обычное и работать без интернета.</p><button onclick="install()">Как установить</button></div>`}
- <div class="card"><h3>📤 Поделиться</h3><p class="mu">Отправьте ссылку друзьям. У каждого свои данные — они хранятся только на его телефоне.</p><button onclick="share()">Отправить ссылку</button></div>
- <div class="card"><h3>Валюта</h3><div class="chips">${['₸','₽','₴','$','€'].map(c=>`<button class="${S.cur==c?'on':''}" onclick="S.cur='${c}';save();render()">${c}</button>`).join('')}</div></div>
- <div class="card"><h3>Резервная копия</h3><p class="mu">Скачайте файл, чтобы перенести данные на другое устройство.</p><div style="display:flex;gap:8px"><button onclick="exp()">⬇️ Скачать</button><label><button onclick="this.nextElementSibling.click()">⬆️ Восстановить</button><input type="file" accept=".json" style="display:none" onchange="imp(this)"></label></div></div>
- <div class="card"><h3>Запомненные категории</h3><p class="mu">${Object.keys(S.rules).length} правил. Они создаются, когда вы меняете категорию вручную.</p>${Object.keys(S.rules).length?`<button onclick="if(confirm('Забыть все правила?')){S.rules={};save();render()}">Забыть правила</button>`:''}</div>
- <div class="card"><h3>Удалить все данные</h3><p class="mu">${S.ops.length} операций будут удалены с этого устройства.</p><button class="out" onclick="if(confirm('Удалить все операции и правила?')){S={ops:[],rules:{},cur:S.cur};save();go('load')}">Удалить всё</button></div>`}
-async function share(){const d={title:'Мои деньги',text:'Учёт и аналитика личных финансов по банковской выписке',url:location.href.split('#')[0].split('?')[0]};try{if(navigator.share)return await navigator.share(d);await navigator.clipboard.writeText(d.url);toast('Ссылка скопирована')}catch(e){}}
-function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='moi-dengi-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
-function imp(i){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.ops))throw 0;S=Object.assign({rules:{},cur:'₸'},d);save();toast('Данные восстановлены');go('stats')}catch(e){toast('Не тот файл')}};r.readAsText(i.files[0])}
-
-// ---------- установка на экран «Домой» ----------
-let BIP=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;render()});
-addEventListener('appinstalled',()=>{BIP=null;toast('Приложение установлено');render()});
-function canInstall(){return !standalone()&&(BIP||ios)}
-async function install(){if(BIP){BIP.prompt();const r=await BIP.userChoice;BIP=null;render()}else howInstall()}
-function howInstall(){modal(`<h3>Установить на экран «Домой»</h3>${ios?`<p>1. Откройте эту страницу в <b>Safari</b>.</p><p>2. Нажмите <b>Поделиться</b> <span style="font-size:20px">⎋</span> внизу экрана.</p><p>3. Выберите <b>«На экран Домой»</b> → <b>Добавить</b>.</p>`:`<p>Откройте меню браузера <b>⋮</b> и выберите <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b>.</p>`}<p class="mu">После установки приложение работает без интернета, как обычное.</p><button class="pri" onclick="closeM()">Понятно</button>`)}
-const instBanner=()=>canInstall()&&!S.noInst?`<div class="inst"><span style="font-size:26px">📲</span><div style="flex:1"><b>Установите приложение</b><div style="font-size:13px;opacity:.85">Значок на экране и работа без интернета</div></div><button onclick="install()">Установить</button><button class="x" onclick="S.noInst=1;save();render()">✕</button></div>`:'';
-if('serviceWorker' in navigator&&location.protocol!='file:'){
- navigator.serviceWorker.register('sw.js').then(reg=>{const ask=w=>{toast('Доступно обновление — нажмите, чтобы обновить');$('#toast').onclick=()=>w.postMessage('skip')};
-  if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
-  reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state=='installed'&&navigator.serviceWorker.controller)ask(w)})})}).catch(()=>{});
- let rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl){rl=1;location.reload()}})}
-render();
-</script></body></html>
+<div id="ob"></div>
+<div id="rep"></div>
+<script src="lib/parser.js"></script>
+<script src="lib/xlsx.js"></script>
+<script src="app.js"></script>
+</body></html>

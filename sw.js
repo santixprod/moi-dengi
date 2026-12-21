@@ -2,7 +2,9 @@
 // VERSION меняется при каждой публикации (см. .github/workflows/pages.yml).
 const VERSION = 'dev';
 const CACHE = 'money-' + VERSION;
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'lib/pdf.min.js', 'lib/pdf.worker.min.js',
+const SHELL = ['./', 'index.html', 'app.js', 'lib/parser.js', 'lib/xlsx.js', 'manifest.webmanifest', 'lib/pdf.min.js', 'lib/pdf.worker.min.js',
+  'fonts/nunito-cyrillic-400-normal.woff2', 'fonts/nunito-cyrillic-700-normal.woff2', 'fonts/nunito-cyrillic-800-normal.woff2',
+  'fonts/nunito-latin-400-normal.woff2', 'fonts/nunito-latin-700-normal.woff2', 'fonts/nunito-latin-800-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
