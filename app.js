@@ -8,7 +8,16 @@ const DEF = {
   in: [['Доход','💰','#10b981'],['Кешбек','🎁','#22c55e'],['Возврат','↩️','#84cc16'],['Переводы','💸','#0ea5e9'],['Прочее','✨','#a1a1aa']]
 };
 const COLORS = ['#f59e0b','#ef4444','#ec4899','#8b5cf6','#6366f1','#3b82f6','#0ea5e9','#06b6d4','#14b8a6','#10b981','#84cc16','#eab308','#f97316','#78716c','#64748b','#a1a1aa'];
-const EMOJI = ['🍔','🛒','☕','🍕','🚌','🚕','🚗','⛽','🏠','💡','📱','💊','🏋️','🛍️','👕','🎉','🎮','📺','✈️','🎓','👶','🐶','🎁','💸','🏦','💰','📈','🔧','💄','🍷','🚬','✨'];
+const EMOJI = Object.entries({
+  'Еда и напитки': '🍔 🛒 🍽️ ☕ 🍕 🍟 🌭 🥪 🌮 🍣 🍜 🍲 🥗 🍗 🥩 🍖 🐟 🥚 🧀 🥛 🍞 🥐 🥦 🥕 🍎 🍌 🍓 🍉 🍰 🎂 🍩 🍪 🍫 🍦 🧃 🥤 🍵 🍺 🍷 🍸 🛵',
+  'Транспорт и поездки': '🚌 🚕 🚗 🚘 🚙 🏍️ 🚲 🛴 🚇 🚆 ⛽ 🔋 🅿️ 🛞 🧽 ✈️ 🧳 🏨 🏖️ 🏝️ 🏔️ ⛺ 🎒 🧭 🗺️ 🚢 🎫 📸',
+  'Дом и быт': '🏠 🏡 🏢 🔑 🛋️ 🛏️ 🚿 🧹 🧺 🧼 🧻 💡 💧 🔥 🔌 🔧 🔨 🧰 🎨 🪴 🌱 📦 🗑️',
+  'Покупки и стиль': '🛍️ 👕 👗 👖 👟 👠 🥾 🧥 🧢 👜 👓 ⌚ 💍 💎 💄 💅 💇 🧴 🎁 💐 🌹 🎀',
+  'Здоровье и спорт': '💊 🩺 🏥 🦷 👁️ 💉 🧠 💆 🧘 🏋️ 🏃 🚴 🏊 🧗 ⛷️ 🏂 ⛸️ 🥊 ⚽ 🏀 🎾 🏐 🏓 🎣 🏆',
+  'Досуг и техника': '🎉 🎮 🎬 🎭 🎵 🎧 🎸 🎤 🎲 🎳 🎯 🎢 📚 📺 📱 💻 🖨️ 📷 🌐 🎄 🎆 🚬 💨',
+  'Семья и питомцы': '👶 🧸 🍼 👨‍👩‍👧 👵 ❤️ 💑 💒 🐶 🐱 🐾 🐠 🦜 🐴 🎓 🏫 ✏️ 🎈',
+  'Деньги и дела': '💰 💸 💵 💳 🏦 🏧 🪙 📈 📉 💼 🧾 📄 ⚖️ 🛡️ 🤝 🤲 🕌 ⛪ 🏛️ 📮 🚨 🔁 ↩️ ⭐ ✨ ❓ 🏷️'
+}).map(([g, l]) => [g, l.split(' ')]);
 const ACCENTS = [['#6c5ce7','#a29bfe'],['#2563eb','#60a5fa'],['#059669','#34d399'],['#ea580c','#fb923c'],['#db2777','#f472b6'],['#334155','#64748b'],['#d62839','#ff7a59']];
 const XMAS = 6; // тема «Новый год»: красный акцент, в тёмной теме — ёлочно-зелёный фон
 // в новогодний сезон — тема «Новый год», если цвет не выбирали вручную
@@ -126,6 +135,12 @@ let SM = null, SMonly = null;
 function smartM(only) {
   SMonly = only || null; SM = scan().filter(g => !only || g.to == only); if (only) SM.forEach(g => g.on = true); smartDraw();
 }
+// перерисовать список, сохранив выключенные переключатели
+function smartKeep() { const off = SM.filter(g => !g.on).map(g => g.to); render(); SMonly = null; SM = scan(); SM.forEach(g => { if (off.includes(g.to) && g.isNew) g.on = false; }); smartDraw(); }
+// своя категория прямо из распознавания; id — операция, для которой её создают
+function smartNew(id) {
+  catEdit('out', -1, 0, n => { const o = n && id && S.ops.find(x => x.id == id); if (o) { o.cat = n; learn(o, n); save(); } smartKeep(); if (n) toast(o ? 'Запомнил: ' + n : `Категория «${n}» добавлена`); }, !!id);
+}
 function unknowns() {
   const U = {}; S.ops.forEach(o => { if (o.amt < 0 && o.cat == fallback('out') && think(o).un && mkey(o.note)) { const k = mkey(o.note); (U[k] = U[k] || []).push(o); } });
   return Object.values(U).sort((a, b) => sumOut(b) - sumOut(a)).slice(0, 10);
@@ -136,11 +151,12 @@ function smartDraw() {
   ${SM.length ? `<p class="mu">Вот что можно уточнить. Снимите переключатель, если перенос не нужен. То, что вы выбирали вручную, не изменится.</p>
   <div class="card">${SM.map((g, i) => `<div class="row" style="cursor:pointer" onclick="SM[${i}].on=!SM[${i}].on;smartDraw()">${icon(g.to, g.t)}<div class="g"><b>${esc(g.to)}</b>${g.isNew ? '<span class="nw">новая</span>' : ''}<div class="mu">${opsN(g.ops.length)} · ${fm(g.sum)}</div><div class="mu">${names(g.ops)}</div>${budNote(g)}</div><span class="tg${g.on ? ' on' : ''}"><i></i></span></div>`).join('')}</div>
   <button class="pri" ${n ? '' : 'disabled style="opacity:.5"'} onclick="smartApply()">Перенести: ${opsN(n)}</button>` : `<div class="card" style="text-align:center"><div style="font-size:42px">👌</div><p>Всё, что приложение узнаёт, уже разложено по категориям.</p></div>`}
-  ${U.length ? `<div class="card" style="margin-top:14px"><h3>🤔 Не узнал эти места</h3><p class="mu">Выберите категорию один раз — приложение запомнит её.</p>${U.map(l => `<div class="row"><div class="g"><div class="n">${esc(l[0].note)}</div><div class="mu">${opsN(l.length)} · ${fm(sumOut(l))}</div></div><select data-id="${l[0].id}" onchange="unkSet(this)" style="width:auto;max-width:150px;margin:0;padding:8px;font-size:13px"><option value="">Выбрать…</option>${S.cats.out.filter(c => c.n != l[0].cat).map(c => `<option value="${esc(c.n)}">${c.e} ${esc(c.n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}`);
+  <button style="width:100%;margin-top:10px" onclick="smartNew()">＋ Добавить свою категорию</button>
+  ${U.length ? `<div class="card" style="margin-top:14px"><h3>🤔 Не узнал эти места</h3><p class="mu">Выберите категорию один раз — приложение запомнит её.</p>${U.map(l => `<div class="row"><div class="g"><div class="n">${esc(l[0].note)}</div><div class="mu">${opsN(l.length)} · ${fm(sumOut(l))}</div></div><select data-id="${l[0].id}" onchange="unkSet(this)" style="width:auto;max-width:150px;margin:0;padding:8px;font-size:13px"><option value="">Выбрать…</option><option value="+">＋ Новая категория</option>${S.cats.out.filter(c => c.n != l[0].cat).map(c => `<option value="${esc(c.n)}">${c.e} ${esc(c.n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}`);
   $('#mb').scrollTop = sc;
 }
 const budNote = g => { if (!g.isNew || g.t != 'out') return ''; const b = [...new Set(g.ops.map(o => o.cat))].find(c => S.budgets[c] > 0); return b ? `<div class="mu" style="color:var(--warn)">Уйдёт из бюджета «${esc(b)}»</div>` : ''; };
-function unkSet(el) { const o = S.ops.find(x => x.id == el.dataset.id), c = el.value; if (!o || !c) return; o.cat = c; learn(o, c); save(); const was = SM.filter(g => !g.on).map(g => g.to); render(); SM = scan(); SM.forEach(g => { if (was.includes(g.to)) g.on = false; }); smartDraw(); toast('Запомнил: ' + c); }
+function unkSet(el) { if (el.value == '+') return smartNew(+el.dataset.id); const o = S.ops.find(x => x.id == el.dataset.id), c = el.value; if (!o || !c) return; o.cat = c; learn(o, c); save(); smartKeep(); toast('Запомнил: ' + c); }
 let UNDO = null;
 function smartApply() {
   UNDO = { cats: JSON.stringify(S.cats), ops: SM.flatMap(g => g.on ? g.ops.map(o => [o.id, o.cat]) : []) };
@@ -378,16 +394,18 @@ function catsM() {
   <button class="pri" onclick="closeM()">Готово</button>`);
 }
 let CE = null;
-function catEdit(t, i, fromForm) {
+// then(название) — что сделать после сохранения или по «назад» (тогда без названия); fix — тип (доход/расход) уже известен
+function catEdit(t, i, fromForm, then, fix) {
   const c = i >= 0 ? S.cats[t][i] : { n: '', e: '🏷️', c: COLORS[S.cats[t].length % COLORS.length] };
-  CE = { t, i, e: c.e, c: c.c, back: fromForm ? F : null };
-  modal(`<h3>${i >= 0 ? 'Изменить категорию' : 'Новая категория'} <span class="mu">${t == 'in' ? 'доход' : 'расход'}</span></h3>
+  CE = { t, i, e: c.e, c: c.c, back: fromForm ? F : null, then };
+  modal(`<h3>${i >= 0 ? 'Изменить категорию' : 'Новая категория'} <span class="mu">${i >= 0 || fromForm || fix ? t == 'in' ? 'доход' : 'расход' : ''}</span></h3>
+  ${i >= 0 || fromForm || fix ? '' : `<div class="seg" id="k_t"><button class="${t == 'out' ? 'on' : ''}" onclick="catType('out')">Расход</button><button class="${t == 'in' ? 'on' : ''}" onclick="catType('in')">Доход</button></div>`}
   <label class="l">Название</label><input id="k_n" type="text" value="${esc(c.n)}" maxlength="20" placeholder="Например: Спорт" oninput="catHint()">
   <label class="l">Слова для распознавания</label><input id="k_k" type="text" value="${esc(c.k || '')}" maxlength="200" placeholder="Через запятую: zara, ателье" style="margin-bottom:4px"><p class="mu" id="k_h" style="margin:0 0 12px"></p>
-  <label class="l">Значок</label><div class="emo" id="k_e"></div>
+  <label class="l">Значок</label><div style="display:flex;gap:10px;align-items:center;margin:6px 0"><span id="k_p"></span><input id="k_x" type="text" placeholder="Свой эмодзи с клавиатуры" oninput="catOwnE(this)" style="margin:0"></div><div class="emo" id="k_e"></div>
   <label class="l">Цвет</label><div class="sw" id="k_c"></div>
   <button class="pri" onclick="catSave()">Сохранить</button>
-  ${i >= 0 ? `<button class="lnk out" style="width:100%;margin-top:10px" onclick="catDel()">Удалить категорию</button>` : ''}`, fromForm ? () => opForm(CE.back.id, CE.back) : catsM);
+  ${i >= 0 ? `<button class="lnk out" style="width:100%;margin-top:10px" onclick="catDel()">Удалить категорию</button>` : ''}`, fromForm ? () => opForm(CE.back.id, CE.back) : then ? () => then() : catsM);
   catPick(); catHint();
 }
 // Подсказка под названием: какую тему приложение узнало и что уже умеет находить
@@ -398,10 +416,20 @@ function catHint() {
   if (x && CE.i < 0 && !CE.pick) { CE.e = x.e; CE.c = COLORS.includes(x.c) ? x.c : CE.c; catPick(); }
 }
 function catPick() {
-  const em = EMOJI.includes(CE.e) ? EMOJI : [CE.e, ...EMOJI];
-  $('#k_e').innerHTML = em.map(e => `<button class="${e == CE.e ? 'on' : ''}" onclick="CE.e='${e}';CE.pick=1;catPick()">${e}</button>`).join('');
+  const el = $('#k_e'), sc = el.scrollTop;
+  $('#k_p').innerHTML = `<span class="ic" style="background:${CE.c}22;width:48px;height:48px;font-size:26px">${CE.e}</span>`;
+  el.innerHTML = EMOJI.map(([g, l]) => `<small>${g}</small>${l.map(e => `<button class="${e == CE.e ? 'on' : ''}" onclick="CE.e='${e}';CE.pick=1;catPick()">${e}</button>`).join('')}`).join('');
+  el.scrollTop = sc;
   $('#k_c').innerHTML = COLORS.map(c => `<button class="${c == CE.c ? 'on' : ''}" style="background:${c}" onclick="CE.c='${c}';CE.pick=1;catPick()"></button>`).join('');
 }
+// Любой эмодзи с клавиатуры: берём последний введённый, буквы не принимаем
+function catOwnE(el) {
+  const v = el.value.trim(); if (!v) return;
+  const g = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(v)].map(x => x.segment) : [v];
+  const e = g.filter(x => /^(\p{Extended_Pictographic}|\p{Regional_Indicator})[^<>&"'\w]*$/u.test(x) && x.length < 20).pop();
+  el.value = ''; if (!e) return toast('Нужен эмодзи, а не текст'); CE.e = e; CE.pick = 1; catPick();
+}
+function catType(t) { CE.t = t; [...$('#k_t').children].forEach((b, i) => b.className = (i ? 'in' : 'out') == t ? 'on' : ''); catHint(); }
 function catSave() {
   const { t, i } = CE, n = clean($('#k_n').value).slice(0, 20), L = S.cats[t], k = clean($('#k_k').value).toLowerCase() || undefined;
   if (!n) return toast('Введите название');
@@ -419,7 +447,7 @@ function catSave() {
   } else L.push({ n, e: CE.e, c: CE.c, k });
   if (S.noCat) delete S.noCat[n];
   save(); render();
-  if (CE.back) { const f = CE.back; f.cat = n; f.t = t; opForm(f.id, f); } else if (scan().some(g => g.to == n && g.t == t)) smartM(n); else catsM();
+  if (CE.back) { const f = CE.back; f.cat = n; f.t = t; opForm(f.id, f); } else if (CE.then) CE.then(n); else if (scan().some(g => g.to == n && g.t == t)) smartM(n); else catsM();
 }
 function catDel() {
   const { t, i } = CE, L = S.cats[t]; if (L.length < 2) return toast('Нужна хотя бы одна категория');
@@ -443,7 +471,8 @@ function load() {
   if (PR.length) return preview();
   return `<h1>Загрузить выписку</h1>
   <label class="drop card"><input type="file" accept=".pdf,.csv,.txt" onchange="readFile(this)"><div style="font-size:42px">📄</div><b>Выберите файл выписки</b><p class="mu">PDF или CSV из банка (Kaspi, Halyk, Freedom, Mono и др.).<br>Операции сами разложатся по категориям.</p></label>
-  <p id="st" class="mu" style="text-align:center"></p>${bankHelp()}
+  <p id="st" class="mu" style="text-align:center"></p>
+  <div class="card"><h3>🏷️ Свои категории заранее</h3><p class="mu">Создайте категорию и впишите слова или магазины — при загрузке операции сразу попадут в неё.</p><button style="width:100%" onclick="catEdit('out',-1,0,n=>{closeM();render();if(n)toast('Категория «'+n+'» добавлена')})">＋ Добавить категорию</button></div>${bankHelp()}
   <p class="mu" style="text-align:center">🔒 Выписка обрабатывается прямо на телефоне и никуда не отправляется.</p>`;
 }
 async function readFile(i) {
@@ -453,17 +482,31 @@ async function readFile(i) {
   rows.forEach(r => { let n = (r.note || '').replace(/^[+\-−–]\s*/, '').trim(); const w = n.match(OPW); if (w) { r.op = r.op || w[1]; n = n.slice(w[0].length).trim(); } r.note = n || r.op || ''; });
   const has = new Set(S.ops.map(o => o.date + '|' + o.amt + '|' + o.note));
   PR = rows.map(r => ({ date: r.date, amt: Math.round(r.amt * 100) / 100, note: r.note, op: r.op, on: true }));
-  PR.forEach(r => { r.dup = has.has(r.date + '|' + r.amt + '|' + r.note); if (r.dup) r.on = false; const g = think(r); r.base = g.cat; r.sug = g.sug; r.cat = g.cat; });
-  SG = {}; PR.forEach(r => { if (r.sug && !r.dup && !(r.sug in SG)) SG[r.sug] = sugOn(r.sug, tp(r)); }); sgApply();
+  PR.forEach(r => { r.dup = has.has(r.date + '|' + r.amt + '|' + r.note); if (r.dup) r.on = false; });
+  SG = {}; rethink();
   render();
 }
 // Новые категории, найденные в выписке: { название: включена ли }
 let SG = {};
 function sgApply() { PR.forEach(r => { if (!r.man) r.cat = r.sug && SG[r.sug] ? r.sug : r.base; }); }
+// Разобрать строки выписки заново (после загрузки и после создания своей категории)
+function rethink() {
+  const old = SG; SG = {};
+  PR.forEach(r => { const g = think(r); r.base = g.cat; r.sug = g.sug; if (r.sug && !r.dup && !(r.sug in SG)) SG[r.sug] = r.sug in old ? old[r.sug] : sugOn(r.sug, tp(r)); });
+  sgApply();
+}
+// Своя категория из выписки; i — строка, для которой её создают
+function prNew(i) {
+  const row = i >= 0;
+  catEdit(row ? tp(PR[i]) : 'out', -1, 0, n => {
+    closeM(); if (n) { rethink(); if (row) prCat(i, n); } render();
+    if (n) { const k = PR.filter(r => r.cat == n).length; toast(k ? `«${n}»: ${opsN(k)} в выписке` : `Категория «${n}» добавлена`); }
+  }, row);
+}
 function sgTog(i) { const n = Object.keys(SG)[i]; SG[n] = !SG[n]; sgApply(); render(); }
 function sgCard() {
-  const N = Object.keys(SG); if (!N.length) return '';
-  return `<div class="card"><h3>✨ Нашёл новые категории</h3><p class="mu">Включённые будут созданы. Похожие старые операции тоже перейдут в них.</p>${N.map((n, i) => { const l = PR.filter(r => r.sug == n && !r.dup), t = tp(l[0]); return `<div class="row" style="cursor:pointer" onclick="sgTog(${i})">${icon(n, t)}<div class="g"><b>${esc(n)}</b><div class="mu">${opsN(l.length)} · ${names(l, 3)}</div>${budNote({ isNew: 1, t, ops: l.map(r => ({ cat: r.base })) })}</div><span class="tg${SG[n] ? ' on' : ''}"><i></i></span></div>`; }).join('')}</div>`;
+  const N = Object.keys(SG), add = `<button style="width:100%;margin:${N.length ? '10px 0 0' : '0 0 12px'}" onclick="prNew()">＋ Добавить свою категорию</button>`; if (!N.length) return add;
+  return `<div class="card"><h3>✨ Нашёл новые категории</h3><p class="mu">Включённые будут созданы. Похожие старые операции тоже перейдут в них.</p>${N.map((n, i) => { const l = PR.filter(r => r.sug == n && !r.dup), t = tp(l[0]); return `<div class="row" style="cursor:pointer" onclick="sgTog(${i})">${icon(n, t)}<div class="g"><b>${esc(n)}</b><div class="mu">${opsN(l.length)} · ${names(l, 3)}</div>${budNote({ isNew: 1, t, ops: l.map(r => ({ cat: r.base })) })}</div><span class="tg${SG[n] ? ' on' : ''}"><i></i></span></div>`; }).join('')}${add}</div>`;
 }
 function preview() {
   const on = PR.filter(r => r.on), inc = sumIn(on), out = sumOut(on), dup = PR.filter(r => r.dup).length;
@@ -473,10 +516,10 @@ function preview() {
   ${sgCard()}
   <p class="mu">Поправьте категорию, если она неверная — приложение запомнит это для похожих операций.</p>
   <div class="card" style="padding-top:4px">${PR.map((r, i) => `<div class="row" style="${r.on ? '' : 'opacity:.4'}"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="PR[${i}].on=this.checked;render()" style="width:20px;height:20px"><div class="g"><div class="n">${esc(r.note)}</div><div class="mu">${dmy(r.date)}</div>
-  <select onchange="prCat(${i},this.value)" style="margin:4px 0 0;padding:5px 8px;font-size:13px;width:auto">${[...new Set([...S.cats[tp(r)].map(c => c.n), ...Object.keys(SG).filter(n => topicBy(n, tp(r))), r.cat])].map(c => `<option ${c == r.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><b class="${r.amt > 0 ? 'in' : ''}">${r.amt > 0 ? '+' : '−'}${fm(Math.abs(r.amt))}</b></div>`).join('')}</div>
+  <select onchange="prCat(${i},this.value)" style="margin:4px 0 0;padding:5px 8px;font-size:13px;width:auto">${[...new Set([...S.cats[tp(r)].map(c => c.n), ...Object.keys(SG).filter(n => topicBy(n, tp(r))), r.cat])].map(c => `<option ${c == r.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option>＋ Новая категория</option></select></div><b class="${r.amt > 0 ? 'in' : ''}">${r.amt > 0 ? '+' : '−'}${fm(Math.abs(r.amt))}</b></div>`).join('')}</div>
   <div style="display:flex;gap:8px;position:sticky;bottom:calc(80px + env(safe-area-inset-bottom))"><button onclick="PR=[];render()">Отмена</button><button class="pri" onclick="commit()">Добавить ${on.length}</button></div>`;
 }
-function prCat(i, c) { const r = PR[i], k = mkey(r.note), s = r.amt > 0; r.cat = c; r.man = 1; if (k) { S.rules[(s ? '+' : '-') + k] = c; save(); PR.forEach(x => { if (!x.man && (x.amt > 0) == s && mkey(x.note) == k) { x.cat = c; x.man = 1; } }); } render(); }
+function prCat(i, c) { if (c == '＋ Новая категория') return prNew(i); const r = PR[i], k = mkey(r.note), s = r.amt > 0; r.cat = c; r.man = 1; if (k) { S.rules[(s ? '+' : '-') + k] = c; save(); PR.forEach(x => { if (!x.man && (x.amt > 0) == s && mkey(x.note) == k) { x.cat = c; x.man = 1; } }); } render(); }
 function commit() {
   const on = PR.filter(r => r.on); if (!on.length) return toast('Ничего не выбрано'); let id = Date.now();
   S.noCat = S.noCat || {}; Object.keys(SG).forEach(n => { if (SG[n]) delete S.noCat[n]; else S.noCat[n] = 1; });
@@ -712,7 +755,8 @@ if ('serviceWorker' in navigator && location.protocol != 'file:') {
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state == 'installed' && navigator.serviceWorker.controller) ask(w); }); });
   }).catch(() => {});
-  let rl = 0; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!rl) { rl = 1; location.reload(); } });
+  // при первом открытии перезагрузка не нужна, только при обновлении
+  let rl = navigator.serviceWorker.controller ? 0 : 1; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!rl) { rl = 1; location.reload(); } });
 }
 
 if (S.ops.length && !opsM(per).length) per = months().pop();
