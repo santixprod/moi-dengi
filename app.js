@@ -43,8 +43,9 @@ const dim = k => new Date(+k.slice(0, 4), +k.slice(5), 0).getDate();
 const dmy = d => d.split('-').reverse().join('.');
 const plural = (n, a, b, c) => n % 10 == 1 && n % 100 != 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
 const tp = o => o.amt > 0 ? 'in' : 'out';
-const cat = (n, t) => (S.cats[t] || []).find(c => c.n == n) || S.cats.out.find(c => c.n == n) || S.cats.in.find(c => c.n == n) || { n, e: '🏷️', c: '#a1a1aa' };
+const cat = (n, t) => (S.cats[t] || []).find(c => c.n == n) || S.cats.out.find(c => c.n == n) || S.cats.in.find(c => c.n == n) || topicBy(n, t) || { n, e: '🏷️', c: '#a1a1aa' };
 const icon = (n, t, sz = 40) => { const c = cat(n, t); return `<span class="ic" style="background:${c.c}22;width:${sz}px;height:${sz}px">${c.e}</span>`; };
+const topicBy = (n, t) => (t == 'in' ? TOPICS_IN : TOPICS).find(x => x.n == n);
 const live = o => !o.ex;
 const toast = m => { const t = $('#toast'), up = $('#mod').style.display == 'flex' || $('#ob').style.display == 'block'; t.style.top = up ? 'calc(14px + env(safe-area-inset-top))' : 'auto'; t.style.bottom = up ? 'auto' : ''; t.onclick = null; t.textContent = m; t.style.display = 'block'; clearTimeout(t.h); t.h = setTimeout(() => t.style.display = 'none', 3200); };
 // Окна. MB — куда вернуться по «назад» (например, из «Новой категории» обратно в форму операции).
@@ -64,15 +65,100 @@ const cmpDay = k => k == curM() ? new Date().getDate() : 31;
 const opsMd = (k, d) => opsM(k).filter(o => +o.date.slice(8) <= d);
 const byCat = l => { const r = {}; l.filter(o => o.amt < 0).forEach(o => r[o.cat] = (r[o.cat] || 0) - o.amt); return r; };
 
-function guess(r) {
-  const inn = r.amt > 0, t = inn ? 'in' : 'out', tx = ((r.op || '') + ' ' + (r.note || '')).toLowerCase(), k = (inn ? '+' : '-') + mkey(r.note);
-  const ok = n => S.cats[t].some(c => c.n == n) ? n : null;
-  if (S.rules[k] && ok(S.rules[k])) return S.rules[k];
-  let g;
-  if (inn) g = /кешб|кэшб|cashback|cash\s?back|бонус|bonus/.test(tx) ? 'Кешбек' : RFD.test(tx) ? 'Возврат' : /перевод|transfer|p2p/.test(tx) ? 'Переводы' : 'Доход';
-  else { const h = RU.find(([c, re]) => re.test(tx)); g = h ? h[0] : 'Прочее'; }
-  return ok(g) || fallback(t);
+// ---------- распознавание категорий ----------
+// Категория человека, которая соответствует теме: по названию, по прежнему названию (после переименования) или по синониму.
+function topicCat(tp_, t) {
+  const L = S.cats[t], c = L.find(c => c.n == tp_.n) || L.find(c => c.t == tp_.n) || L.find(c => !c.t && !topicBy(c.n, t) && cHit(cNorm(c.n), tp_.a));
+  return c ? c.n : null;
 }
+// Слова категории: заданные вручную и, для своих категорий, само название («Рыбалка» найдёт «рыбалк…»).
+function ownHit(tx, c, t) {
+  const k = c.k ? cHit(tx, cWords(c.k.split(',').map(w => w.trim().length > 3 ? w + '*' : w).join(','))) : 0; if (k) return 100 + k;
+  if (topicBy(c.n, t) || c.t || DEF[t].some(d => d[0] == c.n)) return 0;
+  return cHit(tx, cNorm(c.n).trim().split(' ').filter(w => w.length > 2).map(w => ({ s: ' ' + (w.length > 5 ? w.slice(0, -2) : w.length > 4 ? w.slice(0, -1) : w + ' '), l: w.length })));
+}
+// Возвращает { cat — что поставить сейчас, sug — какую новую категорию предложить, hit — распознано уверенно, rule — человек так решил сам }
+function think(r) {
+  const inn = r.amt > 0, t = inn ? 'in' : 'out', note = r.note || '', tx = ((r.op || '') + ' ' + note).toLowerCase(), k = (inn ? '+' : '-') + mkey(note);
+  const ok = n => S.cats[t].some(c => c.n == n) ? n : null;
+  if (S.rules[k] && ok(S.rules[k])) return { cat: S.rules[k], rule: 1 };
+  const nt = cNorm(note), own = S.cats[t].map(c => [ownHit(nt, c, t), c.n]).filter(x => x[0]).sort((a, b) => b[0] - a[0])[0];
+  if (own) return { cat: own[1], hit: 1, own: 1 };
+  if (inn && /кешб|кэшб|cashback|cash\s?back|бонус|bonus/.test(tx)) return { cat: ok('Кешбек') || fallback(t) };
+  if (inn && RFD.test(tx)) return { cat: ok('Возврат') || fallback(t) };
+  if (!inn && /снятие|withdraw/i.test(r.op || '')) return { cat: ok('Снятие') || fallback(t) };
+  // в переводах получатель — обычно человек, поэтому магазины по имени не угадываем
+  const tr = /перевод|transfer|p2p/.test(tx) || (!r.op && r.cat == 'Переводы');
+  for (const { t: x } of [...cTopics(note, inn)].sort((a, b) => (b.l + (b.t.h && topicCat(b.t, t) ? 50 : 0)) - (a.l + (a.t.h && topicCat(a.t, t) ? 50 : 0)))) {
+    if (tr && !inn && !['Жильё', 'Кредиты'].includes(x.n)) continue;
+    const have = topicCat(x, t); if (have) return { cat: have, hit: 1 };
+    if (x.h) continue;
+    if (!x.p) continue; // базовую категорию человек удалил — не навязываем
+    const par = topicBy(x.p, t);
+    return { cat: (par && topicCat(par, t)) || ok(x.p) || fallback(t), sug: x.n, hit: 1 };
+  }
+  if (tr) return { cat: ok('Переводы') || fallback(t) };
+  const h = !inn && RU.find(([c, re]) => re.test(tx)), hc = h && topicBy(h[0], t);
+  return { cat: inn ? ok('Доход') || fallback(t) : (hc && topicCat(hc, t)) || (h && ok(h[0])) || fallback(t), un: !inn && !h };
+}
+const guess = r => think(r).cat;
+// Создать категорию по теме, если её ещё нет
+function ensureCat(n, t) { if (S.cats[t].some(c => c.n == n)) return; const x = topicBy(n, t); if (!x) return; const L = S.cats[t], i = L.findIndex(c => c.n == 'Прочее'); L.splice(i < 0 ? L.length : i, 0, { n, e: x.e, c: x.c }); }
+// Включать ли предложение сразу: нет, если от него раньше отказались или если оно заберёт траты из категории с бюджетом
+const sugOn = (n, t) => { const x = topicBy(n, t), p = x && x.p && topicBy(x.p, t), pc = p && topicCat(p, t); return !(S.noCat || {})[n] && !(t == 'out' && pc && S.budgets[pc] > 0); };
+// Что изменится, если заново распознать сохранённые операции. Решения человека не трогаем.
+function scan() {
+  const G = {}, M = new Map(); // одинаковые места разбираем один раз
+  const K = {}, known = (c, t) => K[t + c] ??= DEF[t].some(d => d[0] == c) || (t == 'out' ? TOPICS : TOPICS_IN).some(x => topicCat(x, t) == c);
+  S.ops.forEach(o => {
+    const t = tp(o), mk = [t, o.op, o.cat == 'Переводы', o.note].join('|'), r = M.get(mk) || think(o); M.set(mk, r); if (r.rule || !r.hit) return;
+    const to = r.sug || r.cat; if (to == o.cat) return;
+    if (o.man && o.cat != 'Прочее' && o.cat != 'Доход') return;
+    if (!r.own && !known(o.cat, t)) return;
+    const g = G[t + to] = G[t + to] || { t, to, isNew: !!r.sug, ops: [] }; g.ops.push(o);
+  });
+  return Object.values(G).map(g => ({ ...g, on: !g.isNew || sugOn(g.to, g.t), sum: g.ops.reduce((s, o) => s + Math.abs(o.amt), 0) })).sort((a, b) => b.sum - a.sum);
+}
+const names = (l, n = 4) => { const u = [...new Set(l.map(o => o.note).filter(Boolean))]; return esc(u.slice(0, n).join(', ')) + (u.length > n ? ` и ещё ${u.length - n}` : ''); };
+const opsN = n => n + ' ' + plural(n, 'операция', 'операции', 'операций');
+
+let SM = null, SMonly = null;
+function smartM(only) {
+  SMonly = only || null; SM = scan().filter(g => !only || g.to == only); if (only) SM.forEach(g => g.on = true); smartDraw();
+}
+function unknowns() {
+  const U = {}; S.ops.forEach(o => { if (o.amt < 0 && o.cat == fallback('out') && think(o).un && mkey(o.note)) { const k = mkey(o.note); (U[k] = U[k] || []).push(o); } });
+  return Object.values(U).sort((a, b) => sumOut(b) - sumOut(a)).slice(0, 10);
+}
+function smartDraw() {
+  const U = SMonly ? [] : unknowns(), n = SM.filter(g => g.on).reduce((s, g) => s + g.ops.length, 0), sc = $('#mb').scrollTop;
+  modal(`<h3>✨ Распознать категории</h3>
+  ${SM.length ? `<p class="mu">Вот что можно уточнить. Снимите переключатель, если перенос не нужен. То, что вы выбирали вручную, не изменится.</p>
+  <div class="card">${SM.map((g, i) => `<div class="row" style="cursor:pointer" onclick="SM[${i}].on=!SM[${i}].on;smartDraw()">${icon(g.to, g.t)}<div class="g"><b>${esc(g.to)}</b>${g.isNew ? '<span class="nw">новая</span>' : ''}<div class="mu">${opsN(g.ops.length)} · ${fm(g.sum)}</div><div class="mu">${names(g.ops)}</div>${budNote(g)}</div><span class="tg${g.on ? ' on' : ''}"><i></i></span></div>`).join('')}</div>
+  <button class="pri" ${n ? '' : 'disabled style="opacity:.5"'} onclick="smartApply()">Перенести: ${opsN(n)}</button>` : `<div class="card" style="text-align:center"><div style="font-size:42px">👌</div><p>Всё, что приложение узнаёт, уже разложено по категориям.</p></div>`}
+  ${U.length ? `<div class="card" style="margin-top:14px"><h3>🤔 Не узнал эти места</h3><p class="mu">Выберите категорию один раз — приложение запомнит её.</p>${U.map(l => `<div class="row"><div class="g"><div class="n">${esc(l[0].note)}</div><div class="mu">${opsN(l.length)} · ${fm(sumOut(l))}</div></div><select data-id="${l[0].id}" onchange="unkSet(this)" style="width:auto;max-width:150px;margin:0;padding:8px;font-size:13px"><option value="">Выбрать…</option>${S.cats.out.filter(c => c.n != l[0].cat).map(c => `<option value="${esc(c.n)}">${c.e} ${esc(c.n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}`);
+  $('#mb').scrollTop = sc;
+}
+const budNote = g => { if (!g.isNew || g.t != 'out') return ''; const b = [...new Set(g.ops.map(o => o.cat))].find(c => S.budgets[c] > 0); return b ? `<div class="mu" style="color:var(--warn)">Уйдёт из бюджета «${esc(b)}»</div>` : ''; };
+function unkSet(el) { const o = S.ops.find(x => x.id == el.dataset.id), c = el.value; if (!o || !c) return; o.cat = c; learn(o, c); save(); const was = SM.filter(g => !g.on).map(g => g.to); render(); SM = scan(); SM.forEach(g => { if (was.includes(g.to)) g.on = false; }); smartDraw(); toast('Запомнил: ' + c); }
+let UNDO = null;
+function smartApply() {
+  UNDO = { cats: JSON.stringify(S.cats), ops: SM.flatMap(g => g.on ? g.ops.map(o => [o.id, o.cat]) : []) };
+  const n = applyGroups(SM); save(); closeM(); render();
+  toast(`Перенесено: ${opsN(n)}. Нажмите, чтобы отменить`);
+  const t = $('#toast'); clearTimeout(t.h); t.h = setTimeout(() => t.style.display = 'none', 7000); t.onclick = smartUndo;
+}
+function applyGroups(G) {
+  let n = 0; S.noCat = S.noCat || {};
+  G.forEach(g => { if (!g.on) { if (g.isNew) S.noCat[g.to] = 1; return; } delete S.noCat[g.to]; ensureCat(g.to, g.t); g.ops.forEach(o => { o.cat = g.to; n++; }); });
+  return n;
+}
+function smartUndo() { if (!UNDO) return; const m = new Map(UNDO.ops); S.cats = JSON.parse(UNDO.cats); S.ops.forEach(o => { if (m.has(o.id)) o.cat = m.get(o.id); }); UNDO = null; save(); render(); toast('Вернул как было'); }
+function smartCard() {
+  const G = scan().filter(g => g.on), n = G.reduce((s, g) => s + g.ops.length, 0); if (!n) return '';
+  return `<div class="card" style="display:flex;gap:12px;align-items:center;cursor:pointer" onclick="smartM()"><span style="font-size:28px">✨</span><div style="flex:1;min-width:0"><b>Уточнить категории</b><div class="mu">${opsN(n)}: ${G.slice(0, 4).map(g => cat(g.to, g.t).e + ' ' + esc(g.to)).join(', ')}${G.length > 4 ? '…' : ''}</div></div><b class="lnk">›</b></div>`;
+}
+
 function learn(o, c) {
   const k = mkey(o.note); if (!k) return 0; const s = o.amt > 0; let n = 0;
   S.rules[(s ? '+' : '-') + k] = c;
@@ -207,14 +293,14 @@ function stats() {
   const pl = {}; L.filter(o => o.amt < 0).forEach(o => { const k = o.note || o.cat; pl[k] = pl[k] || [0, 0, o.cat]; pl[k][0] -= o.amt; pl[k][1]++; });
   const top = Object.entries(pl).sort((a, b) => b[1][0] - a[1][0]).slice(0, 7);
   const topH = top.length ? `<div class="card"><h3>Где тратите больше всего</h3>${top.map(([n, [v, c, k]]) => `<div class="row">${icon(k, 'out')}<div class="g"><div class="n">${esc(n)}</div><div class="mu">${c} ${plural(c, 'операция', 'операции', 'операций')}</div></div><b>${fm(v)}</b></div>`).join('')}</div>` : '';
-  return topBar() + instBanner() + hero + tipH + budH + donut + regH + calH + trend + topH;
+  return topBar() + instBanner() + hero + smartCard() + tipH + budH + donut + regH + calH + trend + topH;
 }
 
 // ---------- операции ----------
 const perBar = () => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><button onclick="shift(-1)">‹</button><b style="flex:1;text-align:center;text-transform:capitalize;cursor:pointer" onclick="togglePer()">${per == 'all' ? 'Всё время' : mName(per)}</b><button onclick="shift(1)">›</button></div>`;
 function opsV() {
   const used = [...new Set(S.ops.filter(inP).map(o => o.cat))];
-  return `<h1>Операции</h1>${perBar()}
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h1 style="margin:0">Операции</h1>${S.ops.length ? '<button onclick="smartM()" style="padding:8px 12px;font-size:14px">✨ Распознать</button>' : ''}</div>${perBar()}
   <input type="search" placeholder="🔍 Поиск по названию или сумме" value="${esc(q)}" oninput="q=this.value;opsList()" style="margin-top:0">
   ${fd ? `<div class="tabs"><button class="on" onclick="fd='';render()">📆 ${dmy(fd)} ✕</button></div>` : ''}
   <div class="tabs"><button class="${!fc ? 'on' : ''}" onclick="fc='';render()">Все</button>${used.map(c => `<button class="${fc == c ? 'on' : ''}" onclick="fc='${esc(c)}';render()">${cat(c).e} ${esc(c)}</button>`).join('')}</div>
@@ -286,7 +372,8 @@ function budSave() {
 
 // ---------- категории ----------
 function catsM() {
-  modal(`<h3>🏷️ Категории</h3><p class="mu">Нажмите на категорию, чтобы изменить название, значок или цвет.</p>
+  modal(`<h3>🏷️ Категории</h3><p class="mu">Нажмите на категорию, чтобы изменить название, значок, цвет или слова для распознавания.</p>
+  <button style="width:100%;margin-bottom:12px" onclick="smartM()">✨ Распознать категории заново</button>
   ${[['out', 'Расходы'], ['in', 'Доходы']].map(([t, h]) => `<div class="card"><h3>${h} <button class="lnk" onclick="catEdit('${t}',-1)">＋ Добавить</button></h3>${S.cats[t].map((c, i) => `<div class="row" style="cursor:pointer" onclick="catEdit('${t}',${i})">${icon(c.n, t, 34)}<div class="g">${esc(c.n)}</div><span class="mu">${S.ops.filter(o => tp(o) == t && o.cat == c.n).length}</span></div>`).join('')}</div>`).join('')}
   <button class="pri" onclick="closeM()">Готово</button>`);
 }
@@ -295,20 +382,28 @@ function catEdit(t, i, fromForm) {
   const c = i >= 0 ? S.cats[t][i] : { n: '', e: '🏷️', c: COLORS[S.cats[t].length % COLORS.length] };
   CE = { t, i, e: c.e, c: c.c, back: fromForm ? F : null };
   modal(`<h3>${i >= 0 ? 'Изменить категорию' : 'Новая категория'} <span class="mu">${t == 'in' ? 'доход' : 'расход'}</span></h3>
-  <label class="l">Название</label><input id="k_n" type="text" value="${esc(c.n)}" maxlength="20" placeholder="Например: Спорт">
+  <label class="l">Название</label><input id="k_n" type="text" value="${esc(c.n)}" maxlength="20" placeholder="Например: Спорт" oninput="catHint()">
+  <label class="l">Слова для распознавания</label><input id="k_k" type="text" value="${esc(c.k || '')}" maxlength="200" placeholder="Через запятую: zara, ателье" style="margin-bottom:4px"><p class="mu" id="k_h" style="margin:0 0 12px"></p>
   <label class="l">Значок</label><div class="emo" id="k_e"></div>
   <label class="l">Цвет</label><div class="sw" id="k_c"></div>
   <button class="pri" onclick="catSave()">Сохранить</button>
   ${i >= 0 ? `<button class="lnk out" style="width:100%;margin-top:10px" onclick="catDel()">Удалить категорию</button>` : ''}`, fromForm ? () => opForm(CE.back.id, CE.back) : catsM);
-  catPick();
+  catPick(); catHint();
+}
+// Подсказка под названием: какую тему приложение узнало и что уже умеет находить
+function catHint() {
+  const n = clean($('#k_n').value), L = CE.t == 'in' ? TOPICS_IN : TOPICS, nn = cNorm(n), old = CE.i >= 0 ? S.cats[CE.t][CE.i].t : '';
+  const x = n && (L.find(x => x.n.toLowerCase() == n.toLowerCase()) || L.find(x => x.n == old) || L.find(x => cHit(nn, x.a)));
+  $('#k_h').textContent = x ? 'Уже узнаю сам: ' + x.kw.split(',').filter(w => !/[*~]/.test(w)).slice(0, 5).join(', ') + ' и другие. Здесь можно добавить свои места.' : 'Операции с этими словами попадут в эту категорию.';
+  if (x && CE.i < 0 && !CE.pick) { CE.e = x.e; CE.c = COLORS.includes(x.c) ? x.c : CE.c; catPick(); }
 }
 function catPick() {
   const em = EMOJI.includes(CE.e) ? EMOJI : [CE.e, ...EMOJI];
-  $('#k_e').innerHTML = em.map(e => `<button class="${e == CE.e ? 'on' : ''}" onclick="CE.e='${e}';catPick()">${e}</button>`).join('');
-  $('#k_c').innerHTML = COLORS.map(c => `<button class="${c == CE.c ? 'on' : ''}" style="background:${c}" onclick="CE.c='${c}';catPick()"></button>`).join('');
+  $('#k_e').innerHTML = em.map(e => `<button class="${e == CE.e ? 'on' : ''}" onclick="CE.e='${e}';CE.pick=1;catPick()">${e}</button>`).join('');
+  $('#k_c').innerHTML = COLORS.map(c => `<button class="${c == CE.c ? 'on' : ''}" style="background:${c}" onclick="CE.c='${c}';CE.pick=1;catPick()"></button>`).join('');
 }
 function catSave() {
-  const { t, i } = CE, n = clean($('#k_n').value).slice(0, 20), L = S.cats[t];
+  const { t, i } = CE, n = clean($('#k_n').value).slice(0, 20), L = S.cats[t], k = clean($('#k_k').value).toLowerCase() || undefined;
   if (!n) return toast('Введите название');
   if (L.some((c, j) => j != i && c.n.toLowerCase() == n.toLowerCase())) return toast('Такая категория уже есть');
   if (i >= 0) {
@@ -319,10 +414,12 @@ function catSave() {
       if (t == 'out' && S.budgets[old]) { S.budgets[n] = S.budgets[old]; delete S.budgets[old]; }
       if (fc == old) fc = n;
     }
-    Object.assign(L[i], { n, e: CE.e, c: CE.c });
-  } else L.push({ n, e: CE.e, c: CE.c });
+    if (old != n && topicBy(old, t)) L[i].t = old; // помним тему после переименования
+    Object.assign(L[i], { n, e: CE.e, c: CE.c, k });
+  } else L.push({ n, e: CE.e, c: CE.c, k });
+  if (S.noCat) delete S.noCat[n];
   save(); render();
-  if (CE.back) { const f = CE.back; f.cat = n; f.t = t; opForm(f.id, f); } else catsM();
+  if (CE.back) { const f = CE.back; f.cat = n; f.t = t; opForm(f.id, f); } else if (scan().some(g => g.to == n && g.t == t)) smartM(n); else catsM();
 }
 function catDel() {
   const { t, i } = CE, L = S.cats[t]; if (L.length < 2) return toast('Нужна хотя бы одна категория');
@@ -331,6 +428,7 @@ function catDel() {
   S.ops.forEach(o => { if (tp(o) == t && o.cat == old) o.cat = to; });
   Object.keys(S.rules).forEach(r => { if ((r[0] == '+') == (t == 'in') && S.rules[r] == old) delete S.rules[r]; });
   if (t == 'out') delete S.budgets[old];
+  if (topicBy(old, t)) (S.noCat = S.noCat || {})[old] = 1; // удалённую категорию сами больше не включаем
   S.cats[t] = rest; if (fc == old) fc = '';
   save(); render(); catsM();
 }
@@ -354,24 +452,37 @@ async function readFile(i) {
   if (!rows.length) return st.textContent = 'Операции не найдены. Если PDF — это скан-картинка, прочитать его нельзя.';
   rows.forEach(r => { let n = (r.note || '').replace(/^[+\-−–]\s*/, '').trim(); const w = n.match(OPW); if (w) { r.op = r.op || w[1]; n = n.slice(w[0].length).trim(); } r.note = n || r.op || ''; });
   const has = new Set(S.ops.map(o => o.date + '|' + o.amt + '|' + o.note));
-  PR = rows.map(r => ({ date: r.date, amt: Math.round(r.amt * 100) / 100, note: r.note, op: r.op, cat: guess(r), on: true }));
-  PR.forEach(r => { r.dup = has.has(r.date + '|' + r.amt + '|' + r.note); if (r.dup) r.on = false; });
+  PR = rows.map(r => ({ date: r.date, amt: Math.round(r.amt * 100) / 100, note: r.note, op: r.op, on: true }));
+  PR.forEach(r => { r.dup = has.has(r.date + '|' + r.amt + '|' + r.note); if (r.dup) r.on = false; const g = think(r); r.base = g.cat; r.sug = g.sug; r.cat = g.cat; });
+  SG = {}; PR.forEach(r => { if (r.sug && !r.dup && !(r.sug in SG)) SG[r.sug] = sugOn(r.sug, tp(r)); }); sgApply();
   render();
+}
+// Новые категории, найденные в выписке: { название: включена ли }
+let SG = {};
+function sgApply() { PR.forEach(r => { if (!r.man) r.cat = r.sug && SG[r.sug] ? r.sug : r.base; }); }
+function sgTog(i) { const n = Object.keys(SG)[i]; SG[n] = !SG[n]; sgApply(); render(); }
+function sgCard() {
+  const N = Object.keys(SG); if (!N.length) return '';
+  return `<div class="card"><h3>✨ Нашёл новые категории</h3><p class="mu">Включённые будут созданы. Похожие старые операции тоже перейдут в них.</p>${N.map((n, i) => { const l = PR.filter(r => r.sug == n && !r.dup), t = tp(l[0]); return `<div class="row" style="cursor:pointer" onclick="sgTog(${i})">${icon(n, t)}<div class="g"><b>${esc(n)}</b><div class="mu">${opsN(l.length)} · ${names(l, 3)}</div>${budNote({ isNew: 1, t, ops: l.map(r => ({ cat: r.base })) })}</div><span class="tg${SG[n] ? ' on' : ''}"><i></i></span></div>`; }).join('')}</div>`;
 }
 function preview() {
   const on = PR.filter(r => r.on), inc = sumIn(on), out = sumOut(on), dup = PR.filter(r => r.dup).length;
   return `<h1>Проверьте операции</h1>
   <div class="hero" style="padding:16px"><div class="mu">Будет добавлено</div><div class="big" style="font-size:26px">${on.length} из ${PR.length}</div><div class="chips"><span>↑ ${fm(inc)}</span><span>↓ ${fm(out)}</span></div></div>
   ${dup ? `<div class="card mu">⚠️ ${dup} ${plural(dup, 'операция уже была загружена', 'операции уже были загружены', 'операций уже были загружены')} раньше — они сняты с галочки.</div>` : ''}
+  ${sgCard()}
   <p class="mu">Поправьте категорию, если она неверная — приложение запомнит это для похожих операций.</p>
   <div class="card" style="padding-top:4px">${PR.map((r, i) => `<div class="row" style="${r.on ? '' : 'opacity:.4'}"><input type="checkbox" ${r.on ? 'checked' : ''} onchange="PR[${i}].on=this.checked;render()" style="width:20px;height:20px"><div class="g"><div class="n">${esc(r.note)}</div><div class="mu">${dmy(r.date)}</div>
-  <select onchange="prCat(${i},this.value)" style="margin:4px 0 0;padding:5px 8px;font-size:13px;width:auto">${[...new Set([...S.cats[r.amt > 0 ? 'in' : 'out'].map(c => c.n), r.cat])].map(c => `<option ${c == r.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><b class="${r.amt > 0 ? 'in' : ''}">${r.amt > 0 ? '+' : '−'}${fm(Math.abs(r.amt))}</b></div>`).join('')}</div>
+  <select onchange="prCat(${i},this.value)" style="margin:4px 0 0;padding:5px 8px;font-size:13px;width:auto">${[...new Set([...S.cats[tp(r)].map(c => c.n), ...Object.keys(SG).filter(n => topicBy(n, tp(r))), r.cat])].map(c => `<option ${c == r.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div><b class="${r.amt > 0 ? 'in' : ''}">${r.amt > 0 ? '+' : '−'}${fm(Math.abs(r.amt))}</b></div>`).join('')}</div>
   <div style="display:flex;gap:8px;position:sticky;bottom:calc(80px + env(safe-area-inset-bottom))"><button onclick="PR=[];render()">Отмена</button><button class="pri" onclick="commit()">Добавить ${on.length}</button></div>`;
 }
-function prCat(i, c) { const r = PR[i], k = mkey(r.note), s = r.amt > 0; r.cat = c; r.man = 1; if (k) { S.rules[(s ? '+' : '-') + k] = c; save(); PR.forEach(x => { if (!x.man && (x.amt > 0) == s && mkey(x.note) == k) x.cat = c; }); } render(); }
+function prCat(i, c) { const r = PR[i], k = mkey(r.note), s = r.amt > 0; r.cat = c; r.man = 1; if (k) { S.rules[(s ? '+' : '-') + k] = c; save(); PR.forEach(x => { if (!x.man && (x.amt > 0) == s && mkey(x.note) == k) { x.cat = c; x.man = 1; } }); } render(); }
 function commit() {
   const on = PR.filter(r => r.on); if (!on.length) return toast('Ничего не выбрано'); let id = Date.now();
-  on.forEach(r => S.ops.push({ id: id++, date: r.date, amt: r.amt, note: r.note, cat: r.cat }));
+  S.noCat = S.noCat || {}; Object.keys(SG).forEach(n => { if (SG[n]) delete S.noCat[n]; else S.noCat[n] = 1; });
+  on.forEach(r => ensureCat(r.cat, tp(r)));
+  applyGroups(scan().filter(g => SG[g.to] && S.cats[g.t].some(c => c.n == g.to)).map(g => ({ ...g, on: true }))); // старые похожие операции — туда же
+  on.forEach(r => S.ops.push({ id: id++, date: r.date, amt: r.amt, note: r.note, cat: r.cat, op: r.op || undefined })); SG = {};
   per = on.map(r => r.date).sort().pop().slice(0, 7); PR = []; save(); go('stats');
   toast(budWarn(on.map(r => r.cat), per) || 'Добавлено операций: ' + on.length);
 }
@@ -516,6 +627,7 @@ function more() {
   ${standalone() ? '' : `<div class="card" style="cursor:pointer" onclick="install()"><h3>📲 Установить на телефон <b class="lnk">›</b></h3><p class="mu" style="margin:0">Значок на экране «Домой» и работа без интернета</p></div>`}
   <div class="card"><h3>Настройка</h3>
    <div class="row" style="cursor:pointer" onclick="catsM()"><span class="ic" style="background:var(--bd)">🏷️</span><div class="g"><b>Категории</b><div class="mu">Свои названия, значки и цвета</div></div><b class="lnk">›</b></div>
+   <div class="row" style="cursor:pointer" onclick="smartM()"><span class="ic" style="background:var(--bd)">✨</span><div class="g"><b>Распознать категории</b><div class="mu">Заново разложить сохранённые операции</div></div><b class="lnk">›</b></div>
    <div class="row" style="cursor:pointer" onclick="budM()"><span class="ic" style="background:var(--bd)">🎯</span><div class="g"><b>Бюджеты</b><div class="mu">${Object.keys(S.budgets).length ? Object.keys(S.budgets).length + ' ' + plural(Object.keys(S.budgets).length, 'категория', 'категории', 'категорий') : 'Лимиты на месяц'}</div></div><b class="lnk">›</b></div>
    <div class="row" style="cursor:pointer" onclick="regM()"><span class="ic" style="background:var(--bd)">🔁</span><div class="g"><b>Подписки и регулярные</b><div class="mu">Найдены автоматически</div></div><b class="lnk">›</b></div>
   </div>
