@@ -73,6 +73,22 @@ nav .add span{background:var(--g);color:#fff;width:46px;height:46px;border-radiu
 .dots{display:flex;gap:6px;justify-content:center;margin:18px 0}.dots i{width:8px;height:8px;border-radius:4px;background:var(--bd)}.dots i.on{width:22px;background:var(--ac)}
 .mx{position:absolute;right:14px;top:14px;width:36px;height:36px;padding:0;border-radius:12px;z-index:2;font-size:15px;color:var(--mu);background:var(--cd)}
 .mod>div>h3:first-of-type{padding-right:44px;min-height:30px}
+.brand{display:flex;align-items:center;gap:10px}.logo{position:relative;width:38px;height:38px;flex:none}.logo img{width:38px;height:38px;border-radius:11px;display:block}
+.logo .hat{position:absolute;width:30px;left:-9px;top:-15px;transform:rotate(-20deg);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.hero{position:relative;overflow:hidden}body.ny .hero{padding-top:30px;padding-bottom:28px}body.ny .top{padding-top:10px}
+.hero .garland{position:absolute;top:0;left:0;width:100%;height:26px;pointer-events:none}
+.hero .drift{position:absolute;left:0;bottom:0;width:100%;height:24px;pointer-events:none}
+.garland .bl{animation:nybl 1.6s ease-in-out infinite}.garland .bl2{animation:nybl 1.6s .8s ease-in-out infinite}@keyframes nybl{50%{opacity:.3}}
+.nypill{display:block;margin:0 auto 8px;background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:800;position:relative}
+body.ny .hero .big::after{content:" ✦";color:#ffe08a;font-size:.55em;vertical-align:super}
+canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:15}
+@media (prefers-reduced-motion:reduce){.garland .bl,.garland .bl2{animation:none}}
+.tg{width:46px;height:28px;border-radius:14px;background:var(--bd);position:relative;flex:none;transition:.2s}.tg i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:.2s}.tg.on{background:var(--ac)}.tg.on i{left:21px}
+.sw button{font-size:17px;display:grid;place-items:center}
+:root[data-xmas]{--bg:#fff7f4;--bd:#f6e3dc}
+@media(prefers-color-scheme:dark){:root[data-xmas]:not([data-theme=light]){--bg:#0f1f19;--cd:#173027;--bd:#24473a;--mu:#a9c2b5;--tx:#fff7ea}}
+:root[data-xmas][data-theme=dark]{--bg:#0f1f19;--cd:#173027;--bd:#24473a;--mu:#a9c2b5;--tx:#fff7ea}
+:root[data-xmas] .hero{background:linear-gradient(135deg,#c8102e,#e8453c 55%,#f08a4b)}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--bd);border-top-color:var(--ac);margin:0 auto;animation:sp 0.8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 </style></head><body>
 <main id="app"></main>

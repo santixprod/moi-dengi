@@ -9,7 +9,10 @@ const DEF = {
 };
 const COLORS = ['#f59e0b','#ef4444','#ec4899','#8b5cf6','#6366f1','#3b82f6','#0ea5e9','#06b6d4','#14b8a6','#10b981','#84cc16','#eab308','#f97316','#78716c','#64748b','#a1a1aa'];
 const EMOJI = ['🍔','🛒','☕','🍕','🚌','🚕','🚗','⛽','🏠','💡','📱','💊','🏋️','🛍️','👕','🎉','🎮','📺','✈️','🎓','👶','🐶','🎁','💸','🏦','💰','📈','🔧','💄','🍷','🚬','✨'];
-const ACCENTS = [['#6c5ce7','#a29bfe'],['#2563eb','#60a5fa'],['#059669','#34d399'],['#ea580c','#fb923c'],['#db2777','#f472b6'],['#334155','#64748b']];
+const ACCENTS = [['#6c5ce7','#a29bfe'],['#2563eb','#60a5fa'],['#059669','#34d399'],['#ea580c','#fb923c'],['#db2777','#f472b6'],['#334155','#64748b'],['#d62839','#ff7a59']];
+const XMAS = 6; // тема «Новый год»: красный акцент, в тёмной теме — ёлочно-зелёный фон
+// в новогодний сезон — тема «Новый год», если цвет не выбирали вручную
+const accI = () => S.accentSet || !nyOn() ? (S.accent || 0) : XMAS;
 const RFD = /возврат|повернен|refund|reversal|скасув|отмена операц/i;
 const clean = s => String(s || '').replace(/['"`<>&\\$]/g, '').trim();
 
@@ -22,6 +25,9 @@ if (!S.cats) {
   if (S.ops.length) S.onb = true; // старые пользователи не видят приветствие
 }
 const save = () => { try { localStorage.setItem('money', JSON.stringify(S)); } catch (e) { toast('Не удалось сохранить: память переполнена'); } };
+
+// модуль чтения PDF подгружается только когда нужен
+window.loadPdfJs = () => new Promise((ok, no) => { if (window.pdfjsLib) return ok(); const s = document.createElement('script'); s.src = 'lib/pdf.min.js'; s.onload = () => window.pdfjsLib ? ok() : no(new Error('модуль PDF не запустился')); s.onerror = () => no(new Error('не загрузился модуль PDF')); document.head.appendChild(s); });
 
 // ---------- утилиты ----------
 const $ = q => document.querySelector(q);
@@ -63,7 +69,7 @@ function guess(r) {
   const ok = n => S.cats[t].some(c => c.n == n) ? n : null;
   if (S.rules[k] && ok(S.rules[k])) return S.rules[k];
   let g;
-  if (inn) g = /кешб|кэшб|cashback|cash\s?back/.test(tx) ? 'Кешбек' : RFD.test(tx) ? 'Возврат' : /перевод|transfer|p2p/.test(tx) ? 'Переводы' : 'Доход';
+  if (inn) g = /кешб|кэшб|cashback|cash\s?back|бонус|bonus/.test(tx) ? 'Кешбек' : RFD.test(tx) ? 'Возврат' : /перевод|transfer|p2p/.test(tx) ? 'Переводы' : 'Доход';
   else { const h = RU.find(([c, re]) => re.test(tx)); g = h ? h[0] : 'Прочее'; }
   return ok(g) || fallback(t);
 }
@@ -76,9 +82,11 @@ function learn(o, c) {
 
 // ---------- тема ----------
 function applyTheme() {
-  const r = document.documentElement, a = ACCENTS[S.accent] || ACCENTS[0];
+  const r = document.documentElement, a = ACCENTS[accI()] || ACCENTS[0];
   if (S.theme == 'auto') delete r.dataset.theme; else r.dataset.theme = S.theme;
   r.style.setProperty('--ac', a[0]); r.style.setProperty('--ac2', a[1]);
+  if (accI() == XMAS) r.dataset.xmas = 1; else delete r.dataset.xmas;
+  document.body.classList.toggle('ny', nyOn());
   document.querySelector('meta[name=theme-color]').content = a[0];
 }
 
@@ -96,8 +104,9 @@ function render() {
     `<button class="${tab == k ? 'on' : ''}" onclick="go('${k}')"><span>${i}</span>${t}</button>`).join('');
   $('#app').innerHTML = ({ stats, ops: opsV, load, more })[tab]();
   if (tab == 'ops') opsList();
+  if (nyOn() && tab == 'stats') startSnow(); else stopSnow();
 }
-const topBar = () => `<div class="top"><div><b>Мои <span>деньги</span></b><small>by Santix</small></div><button class="ib" onclick="S.hide=!S.hide;save();render()" title="Скрыть суммы">${S.hide ? '🙈' : '👁️'}</button></div>`;
+const topBar = () => `<div class="top"><div class="brand"><div class="logo"><img src="icons/icon-192.png" alt="">${nyOn() ? HAT : ''}</div><div><b>Мои <span>деньги</span></b><small>by Santix</small></div></div><button class="ib" onclick="S.hide=!S.hide;save();render()" title="Скрыть суммы">${S.hide ? '🙈' : '👁️'}</button></div>`;
 
 // ---------- регулярные платежи ----------
 function regulars() {
@@ -148,7 +157,7 @@ function insights(L, out, inc) {
 
 // ---------- обзор ----------
 function stats() {
-  if (!S.ops.length) return topBar() + instBanner() + `<div class="hero" style="text-align:center"><div style="font-size:52px">👋</div><h3>Добро пожаловать!</h3><p>Загрузите выписку из банка — операции разложатся по категориям, и здесь появится аналитика.</p></div>
+  if (!S.ops.length) return topBar() + instBanner() + `<div class="hero" style="text-align:center">${nyDeco()}<div style="font-size:52px">👋</div><h3>Добро пожаловать!</h3><p>Загрузите выписку из банка — операции разложатся по категориям, и здесь появится аналитика.</p></div>
     <button class="pri" onclick="go('load')">📥 Загрузить выписку</button><p class="mu" style="text-align:center">или нажмите <b>+</b>, чтобы добавить операцию вручную</p>`;
   const L = S.ops.filter(o => inP(o) && live(o)), inc = sumIn(L), out = sumOut(L), cm = byCat(L), cl = Object.entries(cm).sort((a, b) => b[1] - a[1]);
   const isCur = per == curM(), pc = per != 'all' ? byCat(opsMd(addM(per, -1), cmpDay(per))) : {}, hasPrev = Object.keys(pc).length;
@@ -161,7 +170,7 @@ function stats() {
     fc_ = `<div class="fc">🔮 Прогноз расходов к ${D}-му: <b>${fm(f)}</b>${inc > 0 ? ` · останется ~${fm(inc - f)}` : ''}</div>`;
   }
   const dl = c => { if (!hasPrev) return ''; const p = pc[c] || 0, v = cm[c] || 0; if (!p) return '<span class="dl" style="color:var(--mu)">новое</span>'; const x = Math.round((v / p - 1) * 100); return Math.abs(x) < 5 ? '' : `<span class="dl ${x > 0 ? 'out' : 'in'}">${x > 0 ? '▲' : '▼'}${Math.abs(x)}%</span>`; };
-  const hero = `<div class="hero"><div class="pn"><button onclick="shift(-1)">‹</button><b onclick="togglePer()">${per == 'all' ? 'Всё время' : mName(per)}</b><button onclick="shift(1)">›</button></div>
+  const hero = `<div class="hero">${nyDeco()}<div class="pn"><button onclick="shift(-1)">‹</button><b onclick="togglePer()">${per == 'all' ? 'Всё время' : mName(per)}</b><button onclick="shift(1)">›</button></div>
     <div class="mu">${inc - out >= 0 ? 'Осталось' : 'Перерасход'}</div><div class="big">${inc - out >= 0 ? '' : '−'}${fm(Math.abs(inc - out))}</div>
     <div class="chips"><span>↑ ${fm(inc)}</span><span>↓ ${fm(out)}</span></div>${fc_}</div>`;
   if (!L.length) return topBar() + instBanner() + hero + `<div class="card mu">За этот период операций нет. Листайте месяцы стрелками или загрузите выписку.</div>`;
@@ -406,7 +415,7 @@ function expXlsx() {
       ...L.map(o => [dmy(o.date), o.note || '', o.cat, o.amt > 0 ? 'Доход' : 'Расход', { v: o.amt, s: o.amt > 0 ? 'plus' : 'minus' }, o.ex ? 'нет' : 'да'])] },
     { name: 'По месяцам', widths: [18, 16, 16, 16], rows: [['Месяц', 'Доходы', 'Расходы', 'Итог'],
       ...ms.map(k => { const x = opsM(k), i = r2(sumIn(x)), o = r2(sumOut(x)); return [cap(mName(k)), { v: i, s: 'plus' }, { v: -o, s: 'minus' }, { v: r2(i - o), s: i - o < 0 ? 'minus' : 'plus' }]; })] }
-  ], { accent: (ACCENTS[S.accent] || ACCENTS[0])[0], cur: S.cur });
+  ], { accent: (ACCENTS[accI()] || ACCENTS[0])[0], cur: S.cur });
   fileReady(blob, fileName('xlsx'));
 }
 
@@ -423,7 +432,7 @@ async function expPdf() {
 
 // PDF в стиле приложения: светлая тема, цвет акцента, шрифт Nunito. Каждая страница A4 рисуется как картинка.
 async function buildPdf(L) {
-  const [A, A2] = ACCENTS[S.accent] || ACCENTS[0], h0 = S.hide; S.hide = false;
+  const [A, A2] = ACCENTS[accI()] || ACCENTS[0], h0 = S.hide; S.hide = false;
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-10000px;top:0;pointer-events:none;background:#fff';
   document.body.appendChild(host);
@@ -511,7 +520,8 @@ function more() {
    <div class="row" style="cursor:pointer" onclick="regM()"><span class="ic" style="background:var(--bd)">🔁</span><div class="g"><b>Подписки и регулярные</b><div class="mu">Найдены автоматически</div></div><b class="lnk">›</b></div>
   </div>
   <div class="card"><h3>Оформление</h3><label class="l">Тема</label><div class="seg" style="margin-top:6px">${th.map(([k, n]) => `<button class="${S.theme == k ? 'on' : ''}" onclick="S.theme='${k}';save();render()">${n}</button>`).join('')}</div>
-   <label class="l">Цвет</label><div class="sw">${ACCENTS.map((a, i) => `<button class="${S.accent == i ? 'on' : ''}" style="background:linear-gradient(135deg,${a[0]},${a[1]})" onclick="S.accent=${i};save();render()"></button>`).join('')}</div>
+   <label class="l">Цвет</label><div class="sw">${ACCENTS.map((a, i) => `<button class="${accI() == i ? 'on' : ''}" style="background:linear-gradient(135deg,${a[0]},${a[1]})" onclick="S.accent=${i};S.accentSet=1;save();render()" title="${i == XMAS ? 'Новый год' : ''}">${i == XMAS ? '🎄' : ''}</button>`).join('')}</div>
+   ${nySeason() ? `<div class="row" style="cursor:pointer;border-top:0;padding-top:0" onclick="nyToggle()"><span class="ic" style="background:var(--bd)">🎄</span><div class="g"><b>Новогоднее оформление</b><div class="mu">Гирлянда, снег и отсчёт до Нового года</div></div><span class="tg${nyOn() ? ' on' : ''}"><i></i></span></div>` : ''}
    <label class="l">Валюта</label><div class="tabs" style="margin-top:6px">${['₸', '₽', '₴', '$', '€', 'сом', 'сум'].map(c => `<button class="${S.cur == c ? 'on' : ''}" onclick="S.cur='${c}';save();render()">${c}</button>`).join('')}</div></div>
   <div class="card"><h3>Отчёты <span class="mu" style="text-transform:capitalize">${perName()}</span></h3><p class="mu">Период — тот, что выбран в «Обзоре».</p><div style="display:flex;gap:8px"><button style="flex:1" onclick="expXlsx()">📊 Excel</button><button style="flex:1" onclick="expPdf()">📄 PDF</button></div></div>
   <div class="card"><h3>📤 Поделиться</h3><p class="mu">Отправьте ссылку друзьям. У каждого свои данные — они хранятся только на его телефоне.</p><button onclick="share()">Отправить ссылку</button></div>
@@ -529,7 +539,7 @@ let OB = 0;
 function onb() {
   const o = $('#ob'); if (S.onb) { o.style.display = 'none'; lock(); return; } o.style.display = 'block'; lock(); o.scrollTop = 0;
   const sl = [
-    ['💸', 'Мои деньги', 'Загрузите выписку из банка — приложение само разложит траты по категориям и покажет, куда уходят деньги.', ''],
+    [nyOn() ? '🎄' : '💸', 'Мои деньги', 'Загрузите выписку из банка — приложение само разложит траты по категориям и покажет, куда уходят деньги.', ''],
     ['📄', 'Возьмите выписку в банке', 'Подойдёт PDF или CSV за любой период. Чем больше месяцев — тем точнее советы и прогноз.', bankHelp()],
     ['📲', 'Поставьте на экран «Домой»', 'Приложение будет открываться как обычное и работать без интернета. Ваши данные хранятся только на этом телефоне.', canInstall() ? `<button onclick="install()" style="width:100%">📲 Как установить</button>` : '']
   ][OB];
@@ -538,6 +548,41 @@ function onb() {
   <button class="pri" onclick="${OB < 2 ? 'OB++;onb()' : 'obEnd(1)'}">${OB < 2 ? 'Далее' : 'Загрузить выписку'}</button></div>`;
 }
 function obEnd(toLoad) { S.onb = true; save(); onb(); if (toLoad) go('load'); }
+
+// ---------- Новый год (как в ЕЦЦЫ): гирлянда, шапка на логотипе, снег, отсчёт ----------
+// Сезон: с 10 декабря по 14 января. Выключается плашкой на главном экране или в «Ещё».
+function nySeason(d = new Date()) { return (d.getMonth() === 11 && d.getDate() >= 10) || (d.getMonth() === 0 && d.getDate() <= 14); }
+function nyOn() { return nySeason() && S.ny !== false; }
+const GARLAND = `<svg class="garland" viewBox="0 0 360 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q45 22 90 6 Q135 22 180 6 Q225 22 270 6 Q315 22 360 4" stroke="#0e1a3a" stroke-width="2" fill="none" opacity=".55"/>${[['#ff4d6d', 12, 9], ['#ffd34d', 36, 15], ['#4dc3ff', 62, 15], ['#2fbf71', 102, 9], ['#ff4d6d', 126, 15], ['#b388ff', 152, 15], ['#ffd34d', 192, 9], ['#4dc3ff', 216, 15], ['#ff4d6d', 242, 15], ['#2fbf71', 282, 9], ['#ffd34d', 306, 15], ['#b388ff', 332, 15]].map((l, i) => `<ellipse class="${i % 2 ? 'bl' : 'bl2'}" cx="${l[1]}" cy="${l[2] + 4}" rx="4" ry="5.5" fill="${l[0]}"/>`).join('')}</svg>`;
+const HAT = `<svg class="hat" viewBox="0 0 60 44" aria-hidden="true"><path d="M8 34 C10 14 26 2 44 6 C52 8 56 16 54 24 L46 20 C44 26 38 32 30 34 Z" fill="#e63946"/><rect x="2" y="30" width="40" height="11" rx="5.5" fill="#fff"/><circle cx="53" cy="26" r="6" fill="#fff"/></svg>`;
+const DRIFT = `<svg class="drift" viewBox="0 0 360 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q40 4 80 12 T160 10 T240 13 T320 8 T360 12 L360 24 L0 24Z" fill="#fff" opacity=".22"/><path d="M0 19 Q60 12 120 18 T240 17 T360 16 L360 24 L0 24Z" fill="#fff" opacity=".3"/></svg>`;
+function nyPill() {
+  const now = new Date(), y = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(), ny = new Date(y, 0, 1);
+  if (now < ny) { const d = Math.ceil((ny - now) / 864e5); return `🎄 до ${y}: ${d} ${plural(d, 'день', 'дня', 'дней')}`; }
+  return `🎉 С Новым ${y} годом!`;
+}
+const nyDeco = () => nyOn() ? GARLAND + DRIFT + `<button class="nypill" onclick="nyToggle()" title="Выключить новогоднее оформление">${nyPill()}</button>` : '';
+function nyToggle() { S.ny = S.ny === false; save(); render(); toast(S.ny ? '🎄 Праздник включён' : 'Оформление выключено — вернуть можно в «Ещё»'); }
+let snowRaf = null;
+function stopSnow() { const c = document.getElementById('snow'); if (c) c.remove(); cancelAnimationFrame(snowRaf); snowRaf = null; }
+function startSnow() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return stopSnow();
+  if (document.getElementById('snow')) return;
+  const c = document.createElement('canvas'); c.id = 'snow'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c);
+  const x = c.getContext('2d'); let W, H;
+  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
+  size(); addEventListener('resize', size);
+  const F = Array.from({ length: Math.min(60, Math.round(innerWidth / 7)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.2 + .8, s: Math.random() * .6 + .3, w: Math.random() * 6.28 }));
+  const dark = () => getComputedStyle(document.documentElement).colorScheme == 'dark';
+  (function f() {
+    if (!document.getElementById('snow')) return;
+    if (!document.hidden && !modalOpen() && !obOpen()) {
+      x.clearRect(0, 0, W, H); x.fillStyle = dark() ? 'rgba(255,255,255,.8)' : 'rgba(150,170,215,.55)';
+      for (const p of F) { p.y += p.s; p.w += .01; p.x += Math.sin(p.w) * .4; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); }
+    } else x.clearRect(0, 0, W, H);
+    snowRaf = requestAnimationFrame(f);
+  })();
+}
 
 // ---------- установка ----------
 let BIP = null;
